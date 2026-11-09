@@ -27,15 +27,24 @@ ACFP implements a two-stage adaptive privacy pipeline used in consortium-chain a
 
 The declarative rule base is `adaptive/config/adaptive_rules.yaml` (override with `ADAPTIVE_RULES_PATH`). Updating the YAML changes IAPP/DAPP behaviour **without redeploying chaincode**.
 
+<<<<<<< HEAD
 Further design notes: [adaptive/README.md](./adaptive/README.md), [adaptive/docs/UC_ADAPTIVE.md](./adaptive/docs/UC_ADAPTIVE.md), [adaptive/docs/THESIS_ADAPTIVE_EXPERIMENTS.md](./adaptive/docs/THESIS_ADAPTIVE_EXPERIMENTS.md).
+=======
+Further design notes: [adaptive/README.md](./adaptive/README.md), [adaptive/docs/ARCHITECTURE.md](./adaptive/docs/ARCHITECTURE.md), [adaptive/docs/UC_AND_VERIFICATION.md](./adaptive/docs/UC_AND_VERIFICATION.md), [adaptive/docs/EXPERIMENTS.md](./adaptive/docs/EXPERIMENTS.md).
+>>>>>>> ea3a359 (Git: Use Editor As Commit Input)
 
 ## Repository layout
 
 | Directory | Role | Typical entry points |
 |-----------|------|----------------------|
 | `adaptive/` | **ACFP mechanism**: context capture, logical reasoning, UC verification, identity/crypto scheme stubs, adaptive benchmarks | `pkg/context`, `pkg/reasoning`, `pkg/uc`, `cmd/uc_verify`, `cmd/adaptive_benchmark` |
+<<<<<<< HEAD
 | `identity-policy/` | **Identity policy (\(\Pi_{\mathrm{id}}\))**: off-chain identity manager, phase pseudonyms, Fabric clients, anonymity / de-anonymisation experiments | `cmd/identity_manager`, `cmd/paper_manager`, `cmd/anonymity_experiment`, `cmd/deanonymisation_sim` |
 | `data-policy/` | **Data policy (\(\Pi_{\mathrm{data}}\))**: encryption managers (ECDH, SSS, PRE, MPC), security experiments, Caliper performance tests | `cmd/data_manager`, `cmd/paper_manager`, `cmd/rubric_export`, `caliper-workspace/` |
+=======
+| `identity-policy/` | **Identity policy (\(\Pi_{\mathrm{id}}\))**: off-chain identity manager, phase pseudonyms, Fabric clients, anonymity / de-anonymisation experiments — see [docs/ARCHITECTURE.md](./identity-policy/docs/ARCHITECTURE.md), [docs/EXPERIMENTS.md](./identity-policy/docs/EXPERIMENTS.md) | `cmd/identity_manager`, `cmd/paper_manager`, `cmd/anonymity_experiment`, `cmd/deanonymisation_sim` |
+| `data-policy/` | **Data policy (\(\Pi_{\mathrm{data}}\))**: encryption managers (ECDH, SSS, PRE, MPC), security experiments, Caliper performance tests — see [docs/ARCHITECTURE.md](./data-policy/docs/ARCHITECTURE.md), [docs/EXPERIMENTS.md](./data-policy/docs/EXPERIMENTS.md) | `cmd/data_manager`, `cmd/paper_manager`, `cmd/rubric_export`, `caliper-workspace/` |
+>>>>>>> ea3a359 (Git: Use Editor As Commit Input)
 
 The three Go modules are wired by `go.work`:
 
