@@ -43,7 +43,7 @@ type AnonymityMeasurementReport struct {
 func MeasureAnonymitySetSizes(threshold int, collapsePseudonyms bool) (*AnonymityMeasurementReport, error) {
 	allUsers, err := db.GetAllUsers()
 	if err != nil {
-		return nil, fmt.Errorf("读取用户数据失败: %w", err)
+		return nil, fmt.Errorf("failed to read user data: %w", err)
 	}
 
 	phaseBuckets := map[string][]db.UserIdentityInfo{

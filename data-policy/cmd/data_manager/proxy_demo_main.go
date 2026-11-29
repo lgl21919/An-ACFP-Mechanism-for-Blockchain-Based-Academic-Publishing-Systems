@@ -12,468 +12,468 @@ import (
 	"os"
 )
 
-// BasicUsageExample 基本使用示例
+// BasicUsageExample basic usage example
 func BasicUsageExample() {
-	fmt.Println("=== 代理重加密基本使用示例 ===")
+	fmt.Println("=== Proxy Re-Encryption Basic Usage Example ===")
 
-	// 1. 创建代理重加密系统
+	// 1. Create proxy re-encryption system
 	pre := crypto.NewProxyReEncryption(nil)
-	fmt.Println("✓ 代理重加密系统创建成功")
+	fmt.Println("✓ Proxy re-encryption system created successfully")
 
-	// 2. 导入 User1@org1.example.com 的密钥对
-	fmt.Println("\n--- 导入用户密钥对 ---")
+	// 2. Import User1@org1.example.com key pair
+	fmt.Println("\n--- Import user key pairs ---")
 	
-	// User1@org1.example.com (数据拥有者)
+	// User1@org1.example.com (data owner)
 	certPEM, err := os.ReadFile("../fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp/signcerts/cert.pem")
 	if err != nil {
-		log.Fatalf("读取 User1 证书失败: %v", err)
+		log.Fatalf("Failed to read User1 certificate: %v", err)
 	}
 	
 	keyPEM, err := os.ReadFile("../fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp/keystore/50a64a07697b2576ad8be28b307921995b82c93f84ed2f14ffd89461fe33eaeb_sk")
 	if err != nil {
-		log.Fatalf("读取 User1 私钥失败: %v", err)
+		log.Fatalf("Failed to read User1 private key: %v", err)
 	}
 	
 	err = pre.ImportKeyPairFromPEM("User1@org1.example.com", certPEM, keyPEM)
 	if err != nil {
-		log.Fatalf("导入 User1 密钥对失败: %v", err)
+		log.Fatalf("Failed to import User1 key pair: %v", err)
 	}
 	
-	// 获取导入后的公钥
+	// Get imported public key
 	alicePub, err := pre.GetPublicKey("User1@org1.example.com")
 	if err != nil {
-		log.Fatalf("获取 User1 公钥失败: %v", err)
+		log.Fatalf("Failed to get User1 public key: %v", err)
 	}
 	
-	fmt.Printf("✓ User1 密钥对导入成功\n")
-	fmt.Printf("  公钥X: %s\n", alicePub.X.String()[:20]+"...")
-	fmt.Printf("  公钥Y: %s\n", alicePub.Y.String()[:20]+"...")
+	fmt.Printf("✓ User1 key pair imported successfully\n")
+	fmt.Printf("  Public key X: %s\n", alicePub.X.String()[:20]+"...")
+	fmt.Printf("  Public key Y: %s\n", alicePub.Y.String()[:20]+"...")
 
-	// Bob (数据接收者)
+	// Bob (data recipient)
 	_, _, err = pre.GenerateKeyPair("bob")
 	if err != nil {
-		log.Fatalf("生成Bob密钥对失败: %v", err)
+		log.Fatalf("Failed to generate Bob key pair: %v", err)
 	}
-	fmt.Printf("✓ Bob密钥对生成成功\n")
+	fmt.Printf("✓ Bob key pair generated successfully\n")
 
-	// 3. Alice加密数据
-	fmt.Println("\n--- 数据加密 ---")
-	//originalData := []byte("这是Alice的机密学术论文：《基于椭圆曲线的代理重加密算法研究》")
-	//fmt.Printf("原始数据: %s\n", string(originalData))
-	// 生成一个随机的AES-256密钥 (32字节)
+	// 3. Alice encrypts data
+	fmt.Println("\n--- Data encryption ---")
+	//originalData := []byte("This is Alice's confidential academic paper: Research on Elliptic-Curve-Based Proxy Re-Encryption Algorithms")
+	//fmt.Printf("Original data: %s\n", string(originalData))
+	// Generate a random AES-256 key (32 bytes)
 	originalData := make([]byte, 32)
 	_, err = rand.Read(originalData)
 	if err != nil {
-		log.Fatalf("生成随机AES密钥失败: %v", err)
+		log.Fatalf("Failed to generate random AES key: %v", err)
 	}
-	fmt.Printf("原始AES密钥: %x\n", originalData)
+	fmt.Printf("Original AES key: %x\n", originalData)
 
 	ciphertext, err := pre.Encrypt(originalData, "User1@org1.example.com")
 	if err != nil {
-		log.Fatalf("加密失败: %v", err)
+		log.Fatalf("Encryption failed: %v", err)
 	}
-	fmt.Printf("✓ 数据加密成功，密文级别: %d\n", ciphertext.Level)
-	fmt.Printf("  密文大小: %d 字节\n", len(ciphertext.C2))
+	fmt.Printf("✓ Data encrypted successfully, ciphertext level: %d\n", ciphertext.Level)
+	fmt.Printf("  Ciphertext size: %d bytes\n", len(ciphertext.C2))
 
-	// 4. Alice验证自己可以解密
-	fmt.Println("\n--- 数据拥有者解密验证 ---")
+	// 4. Alice verifies she can decrypt
+	fmt.Println("\n--- Data owner decryption verification ---")
 	decryptedData, err := pre.Decrypt(ciphertext, "User1@org1.example.com")
 	if err != nil {
-		log.Fatalf("Alice解密失败: %v", err)
+		log.Fatalf("Alice decryption failed: %v", err)
 	}
-	fmt.Printf("✓ Alice解密成功: %s\n", string(decryptedData))
+	fmt.Printf("✓ Alice decryption succeeded: %s\n", string(decryptedData))
 
-	// 5. 生成从Alice到Bob的重加密密钥
-	fmt.Println("\n--- 生成重加密密钥 ---")
+	// 5. Generate re-encryption key from Alice to Bob
+	fmt.Println("\n--- Generate re-encryption key ---")
 	reKey, err := pre.GenerateReEncryptionKey("User1@org1.example.com", "bob", 24*time.Hour)
 	if err != nil {
-		log.Fatalf("生成重加密密钥失败: %v", err)
+		log.Fatalf("Failed to generate re-encryption key: %v", err)
 	}
-	fmt.Printf("✓ 重加密密钥生成成功 (Alice -> Bob)\n")
-	fmt.Printf("  密钥ID: %s -> %s\n", reKey.FromID, reKey.ToID)
-	fmt.Printf("  创建时间: %s\n", reKey.CreatedAt.Format("2006-01-02 15:04:05"))
-	fmt.Printf("  过期时间: %s\n", reKey.ExpiresAt.Format("2006-01-02 15:04:05"))
+	fmt.Printf("✓ Re-encryption key generated successfully (Alice -> Bob)\n")
+	fmt.Printf("  Key ID: %s -> %s\n", reKey.FromID, reKey.ToID)
+	fmt.Printf("  Created at: %s\n", reKey.CreatedAt.Format("2006-01-02 15:04:05"))
+	fmt.Printf("  Expires at: %s\n", reKey.ExpiresAt.Format("2006-01-02 15:04:05"))
 
-	// 6. 代理服务器执行重加密
-	fmt.Println("\n--- 代理重加密 ---")
+	// 6. Proxy server performs re-encryption
+	fmt.Println("\n--- Proxy re-encryption ---")
 	reEncryptedCt, err := pre.ReEncrypt(ciphertext, reKey)
 	if err != nil {
-		log.Fatalf("重加密失败: %v", err)
+		log.Fatalf("Re-encryption failed: %v", err)
 	}
-	fmt.Printf("✓ 重加密成功，新密文级别: %d\n", reEncryptedCt.Level)
-	fmt.Printf("  原始发送者: %s\n", reEncryptedCt.OriginalFromID)
-	fmt.Printf("  重加密执行者: %s\n", reEncryptedCt.ReEncryptedBy)
+	fmt.Printf("✓ Re-encryption succeeded, new ciphertext level: %d\n", reEncryptedCt.Level)
+	fmt.Printf("  Original sender: %s\n", reEncryptedCt.OriginalFromID)
+	fmt.Printf("  Re-encrypted by: %s\n", reEncryptedCt.ReEncryptedBy)
 
-	// 7. Bob解密重加密后的密文
-	fmt.Println("\n--- 目标用户解密 ---")
+	// 7. Bob decrypts the re-encrypted ciphertext
+	fmt.Println("\n--- Target user decryption ---")
 	bobDecryptedData, err := pre.Decrypt(reEncryptedCt, "bob")
 	if err != nil {
-		log.Fatalf("Bob解密失败: %v", err)
+		log.Fatalf("Bob decryption failed: %v", err)
 	}
-	fmt.Printf("✓ Bob解密成功: %s\n", string(bobDecryptedData))
+	fmt.Printf("✓ Bob decryption succeeded: %s\n", string(bobDecryptedData))
 
-	// 8. 验证数据完整性
+	// 8. Verify data integrity
 	if string(originalData) == string(bobDecryptedData) {
-		fmt.Println("✓ 数据完整性验证通过")
+		fmt.Println("✓ Data integrity verification passed")
 	} else {
-		fmt.Println("✗ 数据完整性验证失败")
+		fmt.Println("✗ Data integrity verification failed")
 	}
 
-	fmt.Println("\n=== 基本使用示例完成 ===")
+	fmt.Println("\n=== Basic usage example complete ===")
 }
 
-// MultiUserExample 多用户使用示例
+// MultiUserExample multi-user usage example
 func MultiUserExample() {
-	fmt.Println("\n=== 多用户代理重加密示例 ===")
+	fmt.Println("\n=== Multi-User Proxy Re-Encryption Example ===")
 
 	pre := crypto.NewProxyReEncryption(nil)
 
-	// 创建多个用户
+	// Create multiple users
 	users := []string{"author", "editor", "reviewer1", "reviewer2", "publisher"}
-	fmt.Printf("创建用户: %v\n", users)
+	fmt.Printf("Creating users: %v\n", users)
 
 	for _, user := range users {
 		_, _, err := pre.GenerateKeyPair(user)
 		if err != nil {
-			log.Fatalf("生成%s密钥对失败: %v", user, err)
+			log.Fatalf("Failed to generate %s key pair: %v", user, err)
 		}
-		fmt.Printf("✓ %s 密钥对生成成功\n", user)
+		fmt.Printf("✓ %s key pair generated successfully\n", user)
 	}
 
-	// 作者加密论文
-	paperContent := []byte("《区块链环境下的隐私保护代理重加密机制研究》- 这是一篇关于代理重加密在区块链中应用的学术论文。")
-	fmt.Printf("\n论文内容: %s\n", string(paperContent))
+	// Author encrypts paper
+	paperContent := []byte("Research on Privacy-Preserving Proxy Re-Encryption in Blockchain Environments - an academic paper on applying proxy re-encryption in blockchain.")
+	fmt.Printf("\nPaper content: %s\n", string(paperContent))
 
 	authorCiphertext, err := pre.Encrypt(paperContent, "author")
 	if err != nil {
-		log.Fatalf("作者加密失败: %v", err)
+		log.Fatalf("Author encryption failed: %v", err)
 	}
-	fmt.Println("✓ 作者加密论文成功")
+	fmt.Println("✓ Author encrypted paper successfully")
 
-	// 为不同角色生成重加密密钥
+	// Generate re-encryption keys for different roles
 	recipients := map[string]time.Duration{
-		"editor":    7 * 24 * time.Hour,  // 编辑器7天访问权限
-		"reviewer1": 14 * 24 * time.Hour, // 审稿人14天访问权限
-		"reviewer2": 14 * 24 * time.Hour, // 审稿人14天访问权限
-		"publisher": 365 * 24 * time.Hour, // 出版商1年访问权限
+		"editor":    7 * 24 * time.Hour,  // Editor 7-day access
+		"reviewer1": 14 * 24 * time.Hour, // Reviewer 14-day access
+		"reviewer2": 14 * 24 * time.Hour, // Reviewer 14-day access
+		"publisher": 365 * 24 * time.Hour, // Publisher 1-year access
 	}
 
-	fmt.Println("\n--- 生成多个重加密密钥 ---")
+	fmt.Println("\n--- Generate multiple re-encryption keys ---")
 	reKeys := make(map[string]*crypto.ReEncryptionKey)
 	for recipient, expiration := range recipients {
 		reKey, err := pre.GenerateReEncryptionKey("author", recipient, expiration)
 		if err != nil {
-			log.Fatalf("生成重加密密钥失败 (author -> %s): %v", recipient, err)
+			log.Fatalf("Failed to generate re-encryption key (author -> %s): %v", recipient, err)
 		}
 		reKeys[recipient] = reKey
-		fmt.Printf("✓ 重加密密钥生成成功 (author -> %s), 有效期: %v\n", recipient, expiration)
+		fmt.Printf("✓ Re-encryption key generated successfully (author -> %s), validity: %v\n", recipient, expiration)
 	}
 
-	// 为每个接收者执行重加密和解密
-	fmt.Println("\n--- 多用户访问测试 ---")
+	// Perform re-encryption and decryption for each recipient
+	fmt.Println("\n--- Multi-user access test ---")
 	for recipient := range recipients {
-		// 重加密
+		// Re-encrypt
 		reEncryptedCt, err := pre.ReEncrypt(authorCiphertext, reKeys[recipient])
 		if err != nil {
-			log.Fatalf("%s重加密失败: %v", recipient, err)
+			log.Fatalf("%s re-encryption failed: %v", recipient, err)
 		}
 
-		// 解密
+		// Decrypt
 		decryptedData, err := pre.Decrypt(reEncryptedCt, recipient)
 		if err != nil {
-			log.Fatalf("%s解密失败: %v", recipient, err)
+			log.Fatalf("%s decryption failed: %v", recipient, err)
 		}
 
-		fmt.Printf("✓ %s 成功访问论文内容\n", recipient)
+		fmt.Printf("✓ %s successfully accessed paper content\n", recipient)
 		
-		// 验证内容
+		// Verify content
 		if string(paperContent) == string(decryptedData) {
-			fmt.Printf("  - 内容验证通过\n")
+			fmt.Printf("  - Content verification passed\n")
 		} else {
-			fmt.Printf("  - 内容验证失败\n")
+			fmt.Printf("  - Content verification failed\n")
 		}
 	}
 
-	fmt.Println("\n=== 多用户示例完成 ===")
+	fmt.Println("\n=== Multi-user example complete ===")
 }
 
-// SecurityExample 安全特性示例
+// SecurityExample security features example
 func SecurityExample() {
-	fmt.Println("\n=== 安全特性演示 ===")
+	fmt.Println("\n=== Security Features Demo ===")
 
 	pre := crypto.NewProxyReEncryption(nil)
 
-	// 生成用户密钥对
+	// Generate user key pairs
 	pre.GenerateKeyPair("User1@org1.example.com")
 	pre.GenerateKeyPair("bob")
 	pre.GenerateKeyPair("charlie")
 
-	testData := []byte("机密数据")
+	testData := []byte("confidential data")
 
-	// 1. 密文完整性保护
-	fmt.Println("\n--- 密文完整性保护测试 ---")
+	// 1. Ciphertext integrity protection
+	fmt.Println("\n--- Ciphertext integrity protection test ---")
 	ciphertext, _ := pre.Encrypt(testData, "User1@org1.example.com")
 	
-	// 保存原始MAC
+	// Save original MAC
 	originalMAC := make([]byte, len(ciphertext.MAC))
 	copy(originalMAC, ciphertext.MAC)
 	
-	// 篡改MAC
+	// Tamper with MAC
 	ciphertext.MAC[0] ^= 0xFF
 	
-	// 尝试解密篡改的密文
+	// Try decrypting tampered ciphertext
 	_, err := pre.Decrypt(ciphertext, "User1@org1.example.com")
 	if err != nil {
-		fmt.Printf("✓ 密文完整性验证成功，检测到篡改: %v\n", err)
+		fmt.Printf("✓ Ciphertext integrity check OK, tampering detected: %v\n", err)
 	} else {
-		fmt.Printf("✗ 密文完整性验证失败，未检测到篡改\n")
+		fmt.Printf("✗ Ciphertext integrity check FAIL, tampering not detected\n")
 	}
 	
-	// 恢复正确的MAC
+	// Restore correct MAC
 	copy(ciphertext.MAC, originalMAC)
 
-	// 2. 重加密密钥完整性保护测试
-	fmt.Println("\n--- 重加密密钥完整性保护测试 ---")
+	// 2. Re-encryption key integrity protection test
+	fmt.Println("\n--- Re-encryption key integrity protection test ---")
 	reKey, _ := pre.GenerateReEncryptionKey("User1@org1.example.com", "bob", time.Hour)
 	
-	// 篡改重加密密钥的MAC
+	// Tamper with re-encryption key MAC
 	originalReKeyMAC := make([]byte, len(reKey.MAC))
 	copy(originalReKeyMAC, reKey.MAC)
 	reKey.MAC[0] ^= 0xFF
 	
-	// 尝试使用篡改的重加密密钥
+	// Try using tampered re-encryption key
 	_, err = pre.ReEncrypt(ciphertext, reKey)
 	if err != nil {
-		fmt.Printf("✓ 重加密密钥完整性验证成功，检测到篡改: %v\n", err)
+		fmt.Printf("✓ Re-encryption key integrity check OK, tampering detected: %v\n", err)
 	} else {
-		fmt.Printf("✗ 重加密密钥完整性验证失败，未检测到篡改\n")
+		fmt.Printf("✗ Re-encryption key integrity check FAIL, tampering not detected\n")
 	}
 
-	// 3. 访问控制测试
-	fmt.Println("\n--- 访问控制测试 ---")
+	// 3. Access control test
+	fmt.Println("\n--- Access control test ---")
 	
-	// Charlie尝试解密Alice的密文（没有重加密密钥）
+	// Charlie tries to decrypt Alice ciphertext (no re-encryption key)
 	_, err = pre.Decrypt(ciphertext, "charlie")
 	if err != nil {
-		fmt.Printf("✓ 访问控制成功，Charlie无法解密Alice的密文: %v\n", err)
+		fmt.Printf("✓ Access control OK, Charlie cannot decrypt Alice ciphertext: %v\n", err)
 	} else {
-		fmt.Printf("✗ 访问控制失败，Charlie能够解密Alice的密文\n")
+		fmt.Printf("✗ Access control FAIL, Charlie can decrypt Alice ciphertext\n")
 	}
 
-	// 4. 密钥过期测试
-	fmt.Println("\n--- 密钥过期测试 ---")
+	// 4. Key expiration test
+	fmt.Println("\n--- Key expiration test ---")
 	
-	// 生成一个很短过期时间的重加密密钥
+	// Generate a re-encryption key with very short expiration
 	shortReKey, _ := pre.GenerateReEncryptionKey("User1@org1.example.com", "bob", 100*time.Millisecond)
 	
-	// 等待密钥过期
+	// Wait for key expiration
 	time.Sleep(200 * time.Millisecond)
 	
-	// 尝试使用过期的重加密密钥
+	// Try using expired re-encryption key
 	_, err = pre.ReEncrypt(ciphertext, shortReKey)
 	if err != nil {
-		fmt.Printf("✓ 密钥过期检查成功，过期密钥被拒绝: %v\n", err)
+		fmt.Printf("✓ Key expiration check OK, expired key rejected: %v\n", err)
 	} else {
-		fmt.Printf("✗ 密钥过期检查失败，过期密钥仍可使用\n")
+		fmt.Printf("✗ Key expiration check FAIL, expired key still usable\n")
 	}
 
-	fmt.Println("\n=== 安全特性演示完成 ===")
+	fmt.Println("\n=== Security features demo complete ===")
 }
 
-// PerformanceExample 性能测试示例
+// PerformanceExample Performance test example
 func PerformanceExample() {
-	fmt.Println("\n=== 性能测试示例 ===")
+	fmt.Println("\n=== Performance test example ===")
 
 	pre := crypto.NewProxyReEncryption(nil)
 	pre.GenerateKeyPair("alice")
 	pre.GenerateKeyPair("bob")
 
-	testData := []byte("性能测试数据 - 这是一个用于测试加密解密性能的数据块")
+	testData := []byte("performance test data - a data block for encryption/decryption performance testing")
 	testCount := 100
 
-	// 加密性能测试
-	fmt.Printf("\n--- 加密性能测试 (%d次) ---\n", testCount)
+	// Encryption performance test
+	fmt.Printf("\n--- Encryption performance test (%d times) ---\n", testCount)
 	start := time.Now()
 	var lastCiphertext *crypto.Ciphertext
 	
 	for i := 0; i < testCount; i++ {
 		ct, err := pre.Encrypt(testData, "alice")
 		if err != nil {
-			log.Fatalf("加密失败: %v", err)
+			log.Fatalf("Encryption failed: %v", err)
 		}
 		lastCiphertext = ct
 	}
 	
 	encryptDuration := time.Since(start)
-	fmt.Printf("✓ 加密性能: %d次加密耗时 %v\n", testCount, encryptDuration)
-	fmt.Printf("  平均每次加密: %v\n", encryptDuration/time.Duration(testCount))
-	fmt.Printf("  加密吞吐量: %.2f ops/sec\n", float64(testCount)/encryptDuration.Seconds())
+	fmt.Printf("✓ Encryption performance: %dencryptions took %v\n", testCount, encryptDuration)
+	fmt.Printf("  average per encryption: %v\n", encryptDuration/time.Duration(testCount))
+	fmt.Printf("  Encryption throughput: %.2f ops/sec\n", float64(testCount)/encryptDuration.Seconds())
 
-	// 解密性能测试
-	fmt.Printf("\n--- 解密性能测试 (%d次) ---\n", testCount)
+	// Decryption performance test
+	fmt.Printf("\n--- Decryption performance test (%d times) ---\n", testCount)
 	start = time.Now()
 	
 	for i := 0; i < testCount; i++ {
 		_, err := pre.Decrypt(lastCiphertext, "alice")
 		if err != nil {
-			log.Fatalf("解密失败: %v", err)
+			log.Fatalf("Decryption failed: %v", err)
 		}
 	}
 	
 	decryptDuration := time.Since(start)
-	fmt.Printf("✓ 解密性能: %d次解密耗时 %v\n", testCount, decryptDuration)
-	fmt.Printf("  平均每次解密: %v\n", decryptDuration/time.Duration(testCount))
-	fmt.Printf("  解密吞吐量: %.2f ops/sec\n", float64(testCount)/decryptDuration.Seconds())
+	fmt.Printf("✓ Decryption performance: %ddecryptions took %v\n", testCount, decryptDuration)
+	fmt.Printf("  average per decryption: %v\n", decryptDuration/time.Duration(testCount))
+	fmt.Printf("  Decryption throughput: %.2f ops/sec\n", float64(testCount)/decryptDuration.Seconds())
 
-	// 重加密性能测试
+	// Re-encryption performance test
 	reKey, _ := pre.GenerateReEncryptionKey("alice", "bob", time.Hour)
 	
-	fmt.Printf("\n--- 重加密性能测试 (%d次) ---\n", testCount)
+	fmt.Printf("\n--- Re-encryption performance test (%d times) ---\n", testCount)
 	start = time.Now()
 	
 	for i := 0; i < testCount; i++ {
 		_, err := pre.ReEncrypt(lastCiphertext, reKey)
 		if err != nil {
-			log.Fatalf("重加密失败: %v", err)
+			log.Fatalf("Re-encryption failed: %v", err)
 		}
 	}
 	
 	reEncryptDuration := time.Since(start)
-	fmt.Printf("✓ 重加密性能: %d次重加密耗时 %v\n", testCount, reEncryptDuration)
-	fmt.Printf("  平均每次重加密: %v\n", reEncryptDuration/time.Duration(testCount))
-	fmt.Printf("  重加密吞吐量: %.2f ops/sec\n", float64(testCount)/reEncryptDuration.Seconds())
+	fmt.Printf("✓ Re-encryption performance: %dre-encryptions took %v\n", testCount, reEncryptDuration)
+	fmt.Printf("  average per re-encryption: %v\n", reEncryptDuration/time.Duration(testCount))
+	fmt.Printf("  Re-encryption throughput: %.2f ops/sec\n", float64(testCount)/reEncryptDuration.Seconds())
 
-	fmt.Println("\n=== 性能测试完成 ===")
+	fmt.Println("\n=== Performance test complete ===")
 }
 
 func main() {
 	pre := crypto.NewProxyReEncryption(nil)
 
-	// 可选：导入 Fabric CA 用户私钥（仅私钥导入）
+	// Optional: import Fabric CA user private key (private key only)
 	keyPEM, err := os.ReadFile(`../fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp/keystore/50a64a07697b2576ad8be28b307921995b82c93f84ed2f14ffd89461fe33eaeb_sk`)
 	if err == nil {
 		if err := pre.ImportPrivateKeyPEM("User1@org1.example.com", keyPEM); err != nil {
-			log.Printf("导入Fabric密钥失败: %v (继续使用生成的密钥)", err)
+			log.Printf("Failed to import Fabric key: %v (continuing with generated key)", err)
 		} else {
-			fmt.Println("✓ Fabric用户密钥导入成功")
+			fmt.Println("✓ Fabric user key imported OK")
 		}
 	} else {
-		log.Printf("无法读取Fabric密钥文件: %v (将使用生成的密钥)", err)
+		log.Printf("Unable to read Fabric key file: %v (will use generated key)", err)
 	}
 
-	fmt.Println("\n🚀 代理重加密系统使用示例")
+	fmt.Println("\n🚀 Proxy re-encryption system usage examples")
 	fmt.Println("========================================")
 
-	// 演示密钥存储和打印
+	// Demonstrate key storage and printing
 	KeyStorageExample(pre)
 
-	// 运行各种示例
+	// Run various examples
 	BasicUsageExample()
 	MultiUserExample()
 	SecurityExample()
 	PerformanceExample()
 
-	fmt.Println("\n🎉 所有示例运行完成！")
+	fmt.Println("\n🎉 All examples completed！")
 	fmt.Println("========================================")
 }
 
-// KeyStorageExample 密钥存储和打印示例
+// KeyStorageExample key storage and printing example
 func KeyStorageExample(pre *crypto.ProxyReEncryption) {
-	fmt.Println("\n=== 密钥存储和打印示例 ===")
+	fmt.Println("\n=== Key Storage and Printing Example ===")
 	
-	// 1. 生成一些测试用户密钥对
-	fmt.Println("\n--- 生成用户密钥对 ---")
+	// 1. Generate some test user key pairs
+	fmt.Println("\n--- Generate user key pairs ---")
 	users := []string{"alice", "bob", "charlie"}
 	for _, user := range users {
 		_, _, err := pre.GenerateKeyPair(user)
 		if err != nil {
-			log.Printf("生成%s密钥对失败: %v", user, err)
+			log.Printf("Failed to generate %s key pair: %v", user, err)
 			continue
 		}
-		fmt.Printf("✓ %s 密钥对生成成功\n", user)
+		fmt.Printf("✓ %s key pair generated successfully\n", user)
 	}
 	
-	// 2. 列出所有用户
-	fmt.Println("\n--- 已注册的用户列表 ---")
+	// 2. List all users
+	fmt.Println("\n--- Registered user list ---")
 	allUsers := pre.ListAllUsers()
-	fmt.Printf("已注册用户数量: %d\n", len(allUsers))
+	fmt.Printf("Registered user count: %d\n", len(allUsers))
 	for _, userID := range allUsers {
 		fmt.Printf("  - %s\n", userID)
 	}
 	
-	// 3. 打印每个用户的密钥信息
-	fmt.Println("\n--- 用户密钥详细信息 ---")
+	// 3. Print key info for each user
+	fmt.Println("\n--- User key details ---")
 	for _, userID := range allUsers {
 		if err := pre.PrintKeyInfo(userID); err != nil {
-			log.Printf("打印%s密钥信息失败: %v", userID, err)
+			log.Printf("Failed to print %s key info: %v", userID, err)
 		}
 	}
 	
-	// 4. 演示如何获取和使用密钥
-	fmt.Println("\n--- 密钥使用示例 ---")
+	// 4. Demonstrate how to get and use keys
+	fmt.Println("\n--- Key usage example ---")
 	
-	// 获取公钥用于加密
+	// Get public key for encryption
 	alicePubKey, err := pre.GetPublicKey("alice")
 	if err != nil {
-		log.Printf("获取alice公钥失败: %v", err)
+		log.Printf("Failed to get alice public key: %v", err)
 	} else {
-		fmt.Printf("✓ 获取alice公钥成功\n")
-		fmt.Printf("  公钥X (前20字符): %s...\n", alicePubKey.X.String()[:20])
-		fmt.Printf("  公钥Y (前20字符): %s...\n", alicePubKey.Y.String()[:20])
+		fmt.Printf("✓ Got alice public key OK\n")
+		fmt.Printf("  Public key X (first 20 chars): %s...\n", alicePubKey.X.String()[:20])
+		fmt.Printf("  Public key Y (first 20 chars): %s...\n", alicePubKey.Y.String()[:20])
 	}
 	
-	// 获取私钥用于解密（注意：实际应用中不应直接暴露私钥）
+	// Get private key for decryption (note: should not expose private keys in production)
 	alicePrivKey, err := pre.GetPrivateKey("alice")
 	if err != nil {
-		log.Printf("获取alice私钥失败: %v", err)
+		log.Printf("Failed to get alice private key: %v", err)
 	} else {
-		fmt.Printf("✓ 获取alice私钥成功\n")
-		fmt.Printf("  私钥D (前20字符): %s...\n", alicePrivKey.D.String()[:20])
-		fmt.Printf("  警告: 实际应用中不应直接访问或打印私钥！\n")
+		fmt.Printf("✓ Got alice private key OK\n")
+		fmt.Printf("  Private key D (first 20 chars): %s...\n", alicePrivKey.D.String()[:20])
+		fmt.Printf("  Warning: do not directly access or print private keys in production!\n")
 	}
 	
-	// 5. 演示密钥在加密/解密中的使用
-	fmt.Println("\n--- 密钥在加密/解密中的使用流程 ---")
-	testData := []byte("测试数据")
+	// 5. Demonstrate key use in encryption/decryption
+	fmt.Println("\n--- Key usage flow in encryption/decryption ---")
+	testData := []byte("test data")
 	
-	// 加密：使用alice的公钥
-	fmt.Println("1. 加密过程：")
-	fmt.Println("   - 系统从 publicKeys[\"alice\"] 获取alice的公钥")
-	fmt.Println("   - 使用公钥计算共享密钥: sharedKey = pubKey^k")
-	fmt.Println("   - 派生AES密钥并加密数据")
+	// Encrypt: use alice public key
+	fmt.Println("1. Encryption process:")
+	fmt.Println("   - System gets alice public key from publicKeys[\"alice\"]")
+	fmt.Println("   - Compute shared key with public key: sharedKey = pubKey^k")
+	fmt.Println("   - Derive AES key and encrypt data")
 	ciphertext, err := pre.Encrypt(testData, "alice")
 	if err != nil {
-		log.Printf("加密失败: %v", err)
+		log.Printf("Encryption failed: %v", err)
 	} else {
-		fmt.Printf("   ✓ 加密成功，使用了alice的公钥\n")
+		fmt.Printf("   ✓ Encryption OK, used alice public key\n")
 	}
 	
-	// 解密：使用alice的私钥
-	fmt.Println("\n2. 解密过程：")
-	fmt.Println("   - 系统从 privateKeys[\"alice\"] 获取alice的私钥")
-	fmt.Println("   - 使用私钥计算共享密钥: sharedKey = C1^privateKey")
-	fmt.Println("   - 派生AES密钥并解密数据")
+	// Decrypt: use alice private key
+	fmt.Println("\n2. Decryption process:")
+	fmt.Println("   - System gets alice private key from privateKeys[\"alice\"]")
+	fmt.Println("   - Compute shared key with private key: sharedKey = C1^privateKey")
+	fmt.Println("   - Derive AES key and decrypt data")
 	decryptedData, err := pre.Decrypt(ciphertext, "alice")
 	if err != nil {
-		log.Printf("解密失败: %v", err)
+		log.Printf("Decryption failed: %v", err)
 	} else {
-		fmt.Printf("   ✓ 解密成功，使用了alice的私钥\n")
-		fmt.Printf("   原始数据: %s\n", string(testData))
-		fmt.Printf("   解密数据: %s\n", string(decryptedData))
+		fmt.Printf("   ✓ Decryption OK, used alice private key\n")
+		fmt.Printf("   Original data: %s\n", string(testData))
+		fmt.Printf("   Decrypted data: %s\n", string(decryptedData))
 	}
 	
-	// 6. 演示密钥在重加密中的使用
-	fmt.Println("\n3. 重加密过程：")
-	fmt.Println("   - 系统从 privateKeys[\"alice\"] 获取alice的私钥")
-	fmt.Println("   - 系统从 privateKeys[\"bob\"] 获取bob的私钥")
-	fmt.Println("   - 计算重加密密钥: alpha = d_alice * d_bob^(-1) mod n")
+	// 6. Demonstrate key use in re-encryption
+	fmt.Println("\n3. Re-encryption process:")
+	fmt.Println("   - System gets alice private key from privateKeys[\"alice\"]")
+	fmt.Println("   - System gets bob private key from privateKeys[\"bob\"]")
+	fmt.Println("   - Compute re-encryption key: alpha = d_alice * d_bob^(-1) mod n")
 	reKey, err := pre.GenerateReEncryptionKey("alice", "bob", time.Hour)
 	if err != nil {
-		log.Printf("生成重加密密钥失败: %v", err)
+		log.Printf("Failed to generate re-encryption key: %v", err)
 	} else {
-		fmt.Printf("   ✓ 重加密密钥生成成功，使用了alice和bob的私钥\n")
-		fmt.Printf("   Alpha值 (前20字符): %s...\n", reKey.Alpha.String()[:20])
+		fmt.Printf("   ✓ Re-encryption key generated successfully, used alice and bob private keys\n")
+		fmt.Printf("   Alpha value (first 20 chars): %s...\n", reKey.Alpha.String()[:20])
 	}
 	
-	fmt.Println("\n=== 密钥存储和打印示例完成 ===")
+	fmt.Println("\n=== Key storage and printing example complete ===")
 }

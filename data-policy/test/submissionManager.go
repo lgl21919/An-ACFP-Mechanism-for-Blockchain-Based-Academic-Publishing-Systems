@@ -19,19 +19,19 @@ import (
     "google.golang.org/grpc/credentials"
 )
 
-// SubmissionManager 投稿管理器（集成区块链）
+// SubmissionManager Submission manager (integrated with blockchain)
 type SubmissionManager struct {
-    papers          map[string]*Paper                   // 本地缓存
+    papers          map[string]*Paper                   // local cache
     papersByAuthor  map[string][]string                 
     messages        map[string][]*Message               
     transactions    []*Transaction
     userManager     *UserManager
     identityManager *EnhancedIdentityPolicyManager
-    blockchainClient *AcademicPublishingClient          // 区块链客户端
+    blockchainClient *AcademicPublishingClient          // blockchain client
     mutex           sync.RWMutex
 }
 
-// NewSubmissionManager 创建投稿管理器
+// NewSubmissionManager Create submission manager
 func NewSubmissionManager(userManager *UserManager, identityManager *EnhancedIdentityPolicyManager, blockchainClient *AcademicPublishingClient) *SubmissionManager {
     return &SubmissionManager{
         papers:          make(map[string]*Paper),
@@ -44,12 +44,12 @@ func NewSubmissionManager(userManager *UserManager, identityManager *EnhancedIde
     }
 }
 
-// SubmitPaper 作者投稿（提交到区块链）
+// SubmitPaper Author submission (submit to blockchain)
 func (sm *SubmissionManager) SubmitPaper(authorID, title, abstract, pdfContent string, metadata map[string]string) (*Paper, error) {
     sm.mutex.Lock()
     defer sm.mutex.Unlock()
 
-    // 验证作者身份
+    // Validate author identity
     author, err := sm.userManager.GetUser(authorID)
     if err != nil {
         return nil, fmt.Errorf("author not found: %v", err)
@@ -59,10 +59,10 @@ func (sm *SubmissionManager) SubmitPaper(authorID, title, abstract, pdfContent s
         return nil, fmt.Errorf("user is not an author: %s", authorID)
     }
 
-    // 生成论文ID
+    // Generate paper ID
     paperID := sm.generatePaperID(authorID, title)
 
-    // 获取作者在投稿阶段的身份
+    // Get author's identity in the submission phase
     authorIdentity, err := sm.identityManager.GetOrCreatePhaseIdentity(
         authorID,
         RoleAuthor,
@@ -74,10 +74,10 @@ func (sm *SubmissionManager) SubmitPaper(authorID, title, abstract, pdfContent s
         return nil, fmt.Errorf("failed to get author identity: %v", err)
     }
 
-    // 计算内容哈希
+    // Compute content hash
     contentHash := sm.calculateContentHash(pdfContent)
 
-    // 创建论文记录
+    // Create paper record
     paper := &Paper{
         PaperID:        paperID,
         Title:          title,
@@ -91,17 +91,17 @@ func (sm *SubmissionManager) SubmitPaper(authorID, title, abstract, pdfContent s
         Metadata:       metadata,
     }
 
-    // 提交到区块链
+    // Submit to blockchain
     err = sm.blockchainClient.SubmitPaper(paper)
     if err != nil {
         return nil, fmt.Errorf("failed to submit paper to blockchain: %v", err)
     }
 
-    // 本地存储
+    // Local storage
     sm.papers[paperID] = paper
     sm.papersByAuthor[authorID] = append(sm.papersByAuthor[authorID], paperID)
 
-    // 记录交易到区块链
+    // Record transaction on blockchain
     transaction := &Transaction{
         TxID:         sm.generateTransactionID(),
         PaperID:      paperID,
@@ -126,12 +126,12 @@ func (sm *SubmissionManager) SubmitPaper(authorID, title, abstract, pdfContent s
     return paper, nil
 }
 
-// EditorReceivePaper 编辑接收稿件（更新区块链状态）
+// EditorReceivePaper Editor receives paper (update blockchain status)
 func (sm *SubmissionManager) EditorReceivePaper(editorID, paperID string) error {
     sm.mutex.Lock()
     defer sm.mutex.Unlock()
 
-    // 验证编辑身份
+    // Validate editor identity
     editor, err := sm.userManager.GetUser(editorID)
     if err != nil {
         return fmt.Errorf("editor not found: %v", err)
@@ -141,7 +141,7 @@ func (sm *SubmissionManager) EditorReceivePaper(editorID, paperID string) error 
         return fmt.Errorf("user is not an editor: %s", editorID)
     }
 
-    // 获取编辑在投稿阶段的身份
+    // Get editor's identity in the submission phase
     editorIdentity, err := sm.identityManager.GetOrCreatePhaseIdentity(
         editorID,
         RoleEditor,
@@ -153,19 +153,19 @@ func (sm *SubmissionManager) EditorReceivePaper(editorID, paperID string) error 
         return fmt.Errorf("failed to get editor identity: %v", err)
     }
 
-    // 更新区块链上的论文状态
+    // Update paper status on blockchain
     err = sm.blockchainClient.UpdatePaperStatus(paperID, string(StatusUnderReview), editorIdentity.Pseudonym)
     if err != nil {
         return fmt.Errorf("failed to update paper status on blockchain: %v", err)
     }
 
-    // 更新本地缓存
+    // Update local cache
     if paper, exists := sm.papers[paperID]; exists {
         paper.Status = string(StatusUnderReview)
         paper.UpdatedAt = time.Now().Format(time.RFC3339)
     }
 
-    // 记录交易到区块链
+    // Record transaction on blockchain
     transaction := &Transaction{
         TxID:         sm.generateTransactionID(),
         PaperID:      paperID,
@@ -189,18 +189,18 @@ func (sm *SubmissionManager) EditorReceivePaper(editorID, paperID string) error 
     return nil
 }
 
-// SendMessage 发送消息（记录到区块链）
+// SendMessage Send message (record on blockchain)
 func (sm *SubmissionManager) SendMessage(fromUserID, toUserID, paperID, content, messageType string) (*Message, error) {
     sm.mutex.Lock()
     defer sm.mutex.Unlock()
 
-    // 验证论文存在（从区块链读取）
+    // Verify paper exists (read from blockchain)
     _, err := sm.blockchainClient.ReadPaper(paperID)
     if err != nil {
         return nil, fmt.Errorf("paper not found on blockchain: %v", err)
     }
 
-    // 验证发送者和接收者
+    // Validate sender and receiver
     fromUser, err := sm.userManager.GetUser(fromUserID)
     if err != nil {
         return nil, fmt.Errorf("sender not found: %v", err)
@@ -211,7 +211,7 @@ func (sm *SubmissionManager) SendMessage(fromUserID, toUserID, paperID, content,
         return nil, fmt.Errorf("recipient not found: %v", err)
     }
 
-    // 获取发送者和接收者身份
+    // Get sender and receiver identities
     fromIdentity, err := sm.identityManager.GetOrCreatePhaseIdentity(
         fromUserID,
         fromUser.Role,
@@ -234,7 +234,7 @@ func (sm *SubmissionManager) SendMessage(fromUserID, toUserID, paperID, content,
         return nil, fmt.Errorf("failed to get recipient identity: %v", err)
     }
 
-    // 创建消息
+    // Create message
     message := &Message{
         MessageID:    sm.generateMessageID(),
         PaperID:      paperID,
@@ -246,27 +246,27 @@ func (sm *SubmissionManager) SendMessage(fromUserID, toUserID, paperID, content,
         Phase:        string(PhaseSubmission),
     }
 
-    // 发送到区块链
+    // Send to blockchain
     err = sm.blockchainClient.SendMessage(message)
     if err != nil {
         return nil, fmt.Errorf("failed to send message to blockchain: %v", err)
     }
 
-    // 本地存储
+    // Local storage
     sm.messages[paperID] = append(sm.messages[paperID], message)
 
     return message, nil
 }
 
-// GetPaper 获取论文信息（优先从区块链读取）
+// GetPaper Get paper info (prefer reading from blockchain)
 func (sm *SubmissionManager) GetPaper(paperID string) (*Paper, error) {
-    // 从区块链读取最新数据
+    // Read latest data from blockchain
     paper, err := sm.blockchainClient.ReadPaper(paperID)
     if err != nil {
         return nil, fmt.Errorf("failed to read paper from blockchain: %v", err)
     }
 
-    // 更新本地缓存
+    // Update local cache
     sm.mutex.Lock()
     sm.papers[paperID] = paper
     sm.mutex.Unlock()
@@ -274,15 +274,15 @@ func (sm *SubmissionManager) GetPaper(paperID string) (*Paper, error) {
     return paper, nil
 }
 
-// GetPapersByAuthor 获取作者的论文列表（从区块链读取）
+// GetPapersByAuthor Get author's paper list (read from blockchain)
 func (sm *SubmissionManager) GetPapersByAuthor(authorID string) ([]*Paper, error) {
-    // 获取作者身份
+    // Get author identity
     authorIdentity, err := sm.identityManager.GetUserMapping(authorID)
     if err != nil {
         return nil, fmt.Errorf("failed to get author identity: %v", err)
     }
 
-    // 从区块链读取
+    // Read from blockchain
     papers, err := sm.blockchainClient.GetPapersByAuthor(authorIdentity.OnChainIdentity)
     if err != nil {
         return nil, fmt.Errorf("failed to get papers from blockchain: %v", err)
@@ -291,7 +291,7 @@ func (sm *SubmissionManager) GetPapersByAuthor(authorID string) ([]*Paper, error
     return papers, nil
 }
 
-// GetMessages 获取论文的消息列表（从区块链读取）
+// GetMessages Get paper message list (read from blockchain)
 func (sm *SubmissionManager) GetMessages(paperID string) ([]*Message, error) {
     messages, err := sm.blockchainClient.GetMessagesByPaper(paperID)
     if err != nil {
@@ -301,17 +301,17 @@ func (sm *SubmissionManager) GetMessages(paperID string) ([]*Message, error) {
     return messages, nil
 }
 
-// GetAllPapers 获取所有论文（从区块链读取）
+// GetAllPapers Get all papers (read from blockchain)
 func (sm *SubmissionManager) GetAllPapers() ([]*Paper, error) {
     return sm.blockchainClient.GetAllPapers()
 }
 
-// GetPaperHistory 获取论文历史记录
+// GetPaperHistory Get paper history
 func (sm *SubmissionManager) GetPaperHistory(paperID string) ([]map[string]interface{}, error) {
     return sm.blockchainClient.GetPaperHistory(paperID)
 }
 
-// 辅助方法保持不变
+// Helper methods remain unchanged
 func (sm *SubmissionManager) generatePaperID(authorID, title string) string {
     data := fmt.Sprintf("%s|%s|%d", authorID, title, time.Now().UnixNano())
     hash := sha256.Sum256([]byte(data))
@@ -335,7 +335,7 @@ func (sm *SubmissionManager) calculateContentHash(content string) string {
     return hex.EncodeToString(hash[:])
 }
 
-// PublishingClient 区块链客户端接口，抽象学术出版链上操作
+// PublishingClient Blockchain client interface abstracting academic publishing on-chain operations
 type PublishingClient interface {
     SubmitPaper(paper *Paper) error
     ReadPaper(paperID string) (*Paper, error)
@@ -349,7 +349,7 @@ type PublishingClient interface {
     GetPaperHistory(paperID string) ([]map[string]interface{}, error)
 }
 
-// integratedPublishingClient 内联实现（来源于 academicPublishingClient.go 的逻辑）
+// integratedPublishingClient Inline implementation
 type integratedPublishingClient struct {
     clientConnection *grpc.ClientConn
     id               *identity.X509Identity
@@ -359,7 +359,7 @@ type integratedPublishingClient struct {
     contract         *client.Contract
 }
 
-// —— 以下为连接与帮助函数（与 academicPublishingClient.go 保持一致） ——
+
 const (
     mspID          = "Org1MSP"
     cryptoPath     = "..\\fabric-samples\\test-network\\organizations\\peerOrganizations\\org1.example.com\\users\\User1@org1.example.com\\msp"
@@ -437,7 +437,7 @@ func formatJSON(data []byte) string {
     return buf.String()
 }
 
-// NewIntegratedPublishingClient 工厂方法（默认 channel=academicchannel, cc=academicPublishing）
+// NewIntegratedPublishingClient Factory method (default channel=academicchannel, cc=academicPublishing)
 func NewIntegratedPublishingClient() (*integratedPublishingClient, error) {
     conn, err := newGrpcConnection()
     if err != nil {
@@ -467,7 +467,7 @@ func NewIntegratedPublishingClient() (*integratedPublishingClient, error) {
     }, nil
 }
 
-// —— 交易方法实现（保持与AcademicPublishingClient一致的签名） ——
+// —— Transaction method implementations (signatures consistent with AcademicPublishingClient) ——
 func (c *integratedPublishingClient) SubmitPaper(paper *Paper) error {
     metadataJSON, _ := json.Marshal(paper.Metadata)
     _, err := c.contract.SubmitTransaction("SubmitPaper",
@@ -588,7 +588,7 @@ func (c *integratedPublishingClient) Close() {
     }
 }
 
-// SubmissionManager 投稿管理器（集成区块链）
+// SubmissionManager Submission manager (integrated with blockchain)
 type SubmissionManager struct {
     papers          map[string]*Paper
     papersByAuthor  map[string][]string
@@ -596,11 +596,11 @@ type SubmissionManager struct {
     transactions    []*Transaction
     userManager     *UserManager
     identityManager *EnhancedIdentityPolicyManager
-    blockchainClient PublishingClient // 接口替换具体类型
+    blockchainClient PublishingClient // Interface replacing concrete type
     mutex           sync.RWMutex
 }
 
-// NewSubmissionManager 创建投稿管理器（支持传入实现PublishingClient的客户端；为nil时使用内联实现）
+// NewSubmissionManager Create submission manager (accepts a PublishingClient implementation; uses inline impl when nil)
 func NewSubmissionManager(userManager *UserManager, identityManager *EnhancedIdentityPolicyManager, blockchainClient PublishingClient) *SubmissionManager {
     if blockchainClient == nil {
         if c, err := NewIntegratedPublishingClient(); err == nil {

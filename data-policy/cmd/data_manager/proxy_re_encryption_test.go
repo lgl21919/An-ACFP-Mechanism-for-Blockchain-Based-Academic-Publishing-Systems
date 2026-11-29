@@ -10,140 +10,140 @@ import (
 	"github.com/tap-thesis/privacy-protection-data/pkg/crypto"
 )
 
-// TestBasicProxyReEncryption 基本代理重加密测试
+// TestBasicProxyReEncryption basic proxy re-encryption test
 func TestBasicProxyReEncryption(t *testing.T) {
-	fmt.Println("=== 基本代理重加密测试 ===")
+	fmt.Println("=== Basic Proxy Re-Encryption Test ===")
 
-	// 创建代理重加密系统
+	// Create proxy re-encryption system
 	pre := crypto.NewProxyReEncryption(nil)
 
-	// 生成用户密钥对
+	// Generate user key pairs
 	_, _, err := pre.GenerateKeyPair("alice")
 	if err != nil {
-		t.Fatalf("生成Alice密钥对失败: %v", err)
+		t.Fatalf("Failed to generate Alice key pair: %v", err)
 	}
-	fmt.Printf("✓ Alice密钥对生成成功\n")
+	fmt.Printf("✓ Alice key pair generated successfully\n")
 
 	_, _, err = pre.GenerateKeyPair("bob")
 	if err != nil {
-		t.Fatalf("生成Bob密钥对失败: %v", err)
+		t.Fatalf("Failed to generate Bob key pair: %v", err)
 	}
-	fmt.Printf("✓ Bob密钥对生成成功\n")
+	fmt.Printf("✓ Bob key pair generated successfully\n")
 
-	// 测试数据
-	originalData := []byte("这是一个机密的学术论文内容，需要通过代理重加密进行安全传输。")
-	fmt.Printf("原始数据: %s\n", string(originalData))
+	// Test data
+	originalData := []byte("This is confidential academic paper content that needs secure transmission via proxy re-encryption.")
+	fmt.Printf("Original data: %s\n", string(originalData))
 
-	// Alice加密数据
+	// Alice encrypts data
 	ciphertext, err := pre.Encrypt(originalData, "alice")
 	if err != nil {
-		t.Fatalf("Alice加密失败: %v", err)
+		t.Fatalf("Alice encryption failed: %v", err)
 	}
-	fmt.Printf("✓ Alice加密成功，密文级别: %d\n", ciphertext.Level)
+	fmt.Printf("✓ Alice encryption succeeded, ciphertext level: %d\n", ciphertext.Level)
 
-	// Alice直接解密验证
+	// Alice direct decryption verification
 	decryptedData, err := pre.Decrypt(ciphertext, "alice")
 	if err != nil {
-		t.Fatalf("Alice解密失败: %v", err)
+		t.Fatalf("Alice decryption failed: %v", err)
 	}
 	if !bytes.Equal(originalData, decryptedData) {
-		t.Fatalf("Alice解密结果不匹配")
+		t.Fatalf("Alice decryption result mismatch")
 	}
-	fmt.Printf("✓ Alice直接解密验证成功\n")
+	fmt.Printf("✓ Alice direct decryption verified successfully\n")
 
-	// 生成从Alice到Bob的重加密密钥
+	// Generate re-encryption key from Alice to Bob
 	reKey, err := pre.GenerateReEncryptionKey("alice", "bob", 24*time.Hour)
 	if err != nil {
-		t.Fatalf("生成重加密密钥失败: %v", err)
+		t.Fatalf("Failed to generate re-encryption key: %v", err)
 	}
-	fmt.Printf("✓ 重加密密钥生成成功 (Alice -> Bob)\n")
+	fmt.Printf("✓ Re-encryption key generated successfully (Alice -> Bob)\n")
 
-	// 执行重加密
+	// Perform re-encryption
 	reEncryptedCt, err := pre.ReEncrypt(ciphertext, reKey)
 	if err != nil {
-		t.Fatalf("重加密失败: %v", err)
+		t.Fatalf("Re-encryption failed: %v", err)
 	}
-	fmt.Printf("✓ 重加密成功，新密文级别: %d\n", reEncryptedCt.Level)
+	fmt.Printf("✓ Re-encryption succeeded, new ciphertext level: %d\n", reEncryptedCt.Level)
 
-	// Bob解密重加密后的密文
+	// Bob decrypts the re-encrypted ciphertext
 	bobDecryptedData, err := pre.Decrypt(reEncryptedCt, "bob")
 	if err != nil {
-		t.Fatalf("Bob解密重加密密文失败: %v", err)
+		t.Fatalf("Bob failed to decrypt re-encrypted ciphertext: %v", err)
 	}
 	if !bytes.Equal(originalData, bobDecryptedData) {
-		t.Fatalf("Bob解密结果不匹配")
+		t.Fatalf("Bob decryption result mismatch")
 	}
-	fmt.Printf("✓ Bob成功解密重加密密文\n")
-    fmt.Printf("解密结果: %s\n", string(bobDecryptedData))
+	fmt.Printf("✓ Bob successfully decrypted re-encrypted ciphertext\n")
+    fmt.Printf("Decryption result: %s\n", string(bobDecryptedData))
 
-    fmt.Println("=== 基本代理重加密测试完成 ===")
+    fmt.Println("=== Basic proxy re-encryption test complete ===")
 }
 
-// TestMultiUserProxyReEncryption 多用户代理重加密测试
+// TestMultiUserProxyReEncryption multi-user proxy re-encryption test
 func TestMultiUserProxyReEncryption(t *testing.T) {
-	fmt.Println("=== 多用户代理重加密测试 ===")
+	fmt.Println("=== Multi-User Proxy Re-Encryption Test ===")
 
 	pre := crypto.NewProxyReEncryption(nil)
 
-	// 生成多个用户的密钥对
+	// Generate key pairs for multiple users
 	users := []string{"author", "editor", "reviewer1", "reviewer2", "publisher"}
 	for _, user := range users {
 		_, _, err := pre.GenerateKeyPair(user)
 		if err != nil {
-			t.Fatalf("生成%s密钥对失败: %v", user, err)
+			t.Fatalf("Failed to generate %s key pair: %v", user, err)
 		}
-		fmt.Printf("✓ %s密钥对生成成功\n", user)
+		fmt.Printf("✓ %s key pair generated successfully\n", user)
 	}
 
-	// 作者加密论文
-	paperContent := []byte("这是一篇关于区块链隐私保护的学术论文，包含创新的代理重加密算法。")
+	// Author encrypts paper
+	paperContent := []byte("This is an academic paper on blockchain privacy protection featuring an innovative proxy re-encryption algorithm.")
 	authorCiphertext, err := pre.Encrypt(paperContent, "author")
 	if err != nil {
-		t.Fatalf("作者加密失败: %v", err)
+		t.Fatalf("Author encryption failed: %v", err)
 	}
-	fmt.Printf("✓ 作者加密论文成功\n")
+	fmt.Printf("✓ Author encrypted paper successfully\n")
 
-	// 生成多个重加密密钥
+	// Generate multiple re-encryption keys
 	recipients := []string{"editor", "reviewer1", "reviewer2"}
 	reKeys := make(map[string]*crypto.ReEncryptionKey)
 
 	for _, recipient := range recipients {
 		reKey, err := pre.GenerateReEncryptionKey("author", recipient, 7*24*time.Hour)
 		if err != nil {
-			t.Fatalf("生成重加密密钥失败 (author -> %s): %v", recipient, err)
+			t.Fatalf("Failed to generate re-encryption key (author -> %s): %v", recipient, err)
 		}
 		reKeys[recipient] = reKey
-		fmt.Printf("✓ 重加密密钥生成成功 (author -> %s)\n", recipient)
+		fmt.Printf("✓ Re-encryption key generated successfully (author -> %s)\n", recipient)
 	}
 
-	// 为每个接收者执行重加密和解密
+	// Perform re-encryption and decryption for each recipient
 	for _, recipient := range recipients {
-		// 重加密
+		// Re-encrypt
 		reEncryptedCt, err := pre.ReEncrypt(authorCiphertext, reKeys[recipient])
 		if err != nil {
-			t.Fatalf("%s重加密失败: %v", recipient, err)
+			t.Fatalf("%s re-encryption failed: %v", recipient, err)
 		}
 
-		// 解密
+		// Decrypt
 		decryptedData, err := pre.Decrypt(reEncryptedCt, recipient)
 		if err != nil {
-			t.Fatalf("%s解密失败: %v", recipient, err)
+			t.Fatalf("%s decryption failed: %v", recipient, err)
 		}
 
 		if !bytes.Equal(paperContent, decryptedData) {
-			t.Fatalf("%s解密结果不匹配", recipient)
+			t.Fatalf("%s decryption result mismatch", recipient)
 		}
-		fmt.Printf("✓ %s成功解密论文\n", recipient)
+		fmt.Printf("✓ %s successfully decrypted paper\n", recipient)
 	}
 
-	fmt.Println("=== 多用户代理重加密测试完成 ===")
+	fmt.Println("=== Multi-user proxy re-encryption test complete ===")
 }
 
-// TestKeyExpiration 密钥过期测试
+// TestKeyExpiration key expiration test
 func TestKeyExpiration(t *testing.T) {
-	fmt.Println("=== 密钥过期测试 ===")
+	fmt.Println("=== Key Expiration Test ===")
 
-	// 创建启用密钥过期的配置
+	// Create config with key expiration enabled
 	config := &crypto.Config{
 		DefaultKeyExpiration:   365 * 24 * time.Hour,
 		DefaultReKeyExpiration: 30 * 24 * time.Hour,
@@ -152,157 +152,157 @@ func TestKeyExpiration(t *testing.T) {
 	}
 	pre := crypto.NewProxyReEncryption(config)
 
-	// 生成用户密钥对
+	// Generate user key pairs
 	_, _, err := pre.GenerateKeyPair("alice")
 	if err != nil {
-		t.Fatalf("生成Alice密钥对失败: %v", err)
+		t.Fatalf("Failed to generate Alice key pair: %v", err)
 	}
 
 	_, _, err = pre.GenerateKeyPair("bob")
 	if err != nil {
-		t.Fatalf("生成Bob密钥对失败: %v", err)
+		t.Fatalf("Failed to generate Bob key pair: %v", err)
 	}
 
-	// 生成一个很短过期时间的重加密密钥
+	// Generate a re-encryption key with a very short expiration
 	shortExpiration := 100 * time.Millisecond
 	reKey, err := pre.GenerateReEncryptionKey("alice", "bob", shortExpiration)
 	if err != nil {
-		t.Fatalf("生成重加密密钥失败: %v", err)
+		t.Fatalf("Failed to generate re-encryption key: %v", err)
 	}
-	fmt.Printf("✓ 生成短期重加密密钥成功，过期时间: %v\n", shortExpiration)
+	fmt.Printf("✓ Short-lived re-encryption key generated successfully, expiration: %v\n", shortExpiration)
 
-	// 等待密钥过期
+	// Wait for key to expire
 	time.Sleep(200 * time.Millisecond)
 
-	// 尝试使用过期的重加密密钥
-	testData := []byte("测试数据")
+	// Try using the expired re-encryption key
+	testData := []byte("test data")
 	ciphertext, err := pre.Encrypt(testData, "alice")
 	if err != nil {
-		t.Fatalf("加密失败: %v", err)
+		t.Fatalf("Encryption failed: %v", err)
 	}
 
 	_, err = pre.ReEncrypt(ciphertext, reKey)
 	if err == nil {
-		t.Fatalf("期望重加密失败（密钥已过期），但成功了")
+		t.Fatalf("Expected re-encryption to fail (key expired), but it succeeded")
 	}
-	fmt.Printf("✓ 过期密钥重加密正确失败: %v\n", err)
+	fmt.Printf("✓ Expired key re-encryption correctly failed: %v\n", err)
 
-	// 测试密钥清理功能
+	// Test key cleanup
 	cleaned := pre.CleanupExpiredKeys()
-	fmt.Printf("✓ 清理过期密钥数量: %d\n", cleaned)
+	fmt.Printf("✓ Number of expired keys cleaned: %d\n", cleaned)
 
-	fmt.Println("=== 密钥过期测试完成 ===")
+	fmt.Println("=== Key expiration test complete ===")
 }
 
-// TestSecurityFeatures 安全特性测试
+// TestSecurityFeatures security features test
 func TestSecurityFeatures(t *testing.T) {
-	fmt.Println("=== 安全特性测试 ===")
+	fmt.Println("=== Security Features Test ===")
 
 	pre := crypto.NewProxyReEncryption(nil)
 
-	// 生成用户密钥对
+	// Generate user key pairs
 	_, _, err := pre.GenerateKeyPair("alice")
 	if err != nil {
-		t.Fatalf("生成Alice密钥对失败: %v", err)
+		t.Fatalf("Failed to generate Alice key pair: %v", err)
 	}
 
 	_, _, err = pre.GenerateKeyPair("bob")
 	if err != nil {
-		t.Fatalf("生成Bob密钥对失败: %v", err)
+		t.Fatalf("Failed to generate Bob key pair: %v", err)
 	}
 
-	// 测试数据
-	testData := []byte("机密数据")
+	// Test data
+	testData := []byte("confidential data")
 	
-	// 加密
+	// Encrypt
 	ciphertext, err := pre.Encrypt(testData, "alice")
 	if err != nil {
-		t.Fatalf("加密失败: %v", err)
+		t.Fatalf("Encryption failed: %v", err)
 	}
 
-	// 测试密文完整性验证
+	// Test ciphertext integrity verification
 	originalMAC := make([]byte, len(ciphertext.MAC))
 	copy(originalMAC, ciphertext.MAC)
 	
-	// 篡改密文MAC
+	// Tamper with ciphertext MAC
 	ciphertext.MAC[0] ^= 0xFF
 	
-	// 尝试解密篡改的密文
+	// Try decrypting tampered ciphertext
 	_, err = pre.Decrypt(ciphertext, "alice")
 	if err == nil {
-		t.Fatalf("期望解密失败（MAC被篡改），但成功了")
+		t.Fatalf("Expected decryption to fail (MAC tampered), but it succeeded")
 	}
-	fmt.Printf("✓ 密文完整性验证正确失败: %v\n", err)
+	fmt.Printf("✓ Ciphertext integrity check correctly failed: %v\n", err)
 
-	// 恢复正确的MAC
+	// Restore correct MAC
 	copy(ciphertext.MAC, originalMAC)
 
-	// 验证正常解密
+	// Verify normal decryption
 	decryptedData, err := pre.Decrypt(ciphertext, "alice")
 	if err != nil {
-		t.Fatalf("正常解密失败: %v", err)
+		t.Fatalf("Normal decryption failed: %v", err)
 	}
 	if !bytes.Equal(testData, decryptedData) {
-		t.Fatalf("解密结果不匹配")
+		t.Fatalf("Decryption result mismatch")
 	}
-	fmt.Printf("✓ 恢复MAC后解密成功\n")
+	fmt.Printf("✓ Decryption succeeded after restoring MAC\n")
 
-	fmt.Println("=== 安全特性测试完成 ===")
+	fmt.Println("=== Security features test complete ===")
 }
 
-// TestErrorHandling 错误处理测试
+// TestErrorHandling error handling test
 func TestErrorHandling(t *testing.T) {
-	fmt.Println("=== 错误处理测试 ===")
+	fmt.Println("=== Error Handling Test ===")
 
 	pre := crypto.NewProxyReEncryption(nil)
 
-	// 测试不存在用户的加密
+	// Test encryption for nonexistent user
 	_, err := pre.Encrypt([]byte("test"), "nonexistent")
 	if err == nil {
-		t.Fatalf("期望加密失败（用户不存在），但成功了")
+		t.Fatalf("Expected encryption to fail (user nonexistent), but it succeeded")
 	}
-	fmt.Printf("✓ 不存在用户加密正确失败: %v\n", err)
+	fmt.Printf("✓ Nonexistent user encryption correctly failed: %v\n", err)
 
-	// 测试不存在用户的解密
+	// Test decryption for nonexistent user
 	pre.GenerateKeyPair("alice")
 	ciphertext, _ := pre.Encrypt([]byte("test"), "alice")
 	
 	_, err = pre.Decrypt(ciphertext, "nonexistent")
 	if err == nil {
-		t.Fatalf("期望解密失败（用户不存在），但成功了")
+		t.Fatalf("Expected decryption to fail (user nonexistent), but it succeeded")
 	}
-	fmt.Printf("✓ 不存在用户解密正确失败: %v\n", err)
+	fmt.Printf("✓ Nonexistent user decryption correctly failed: %v\n", err)
 
-	// 测试生成重加密密钥时用户不存在
+	// Test generating re-encryption key when user does not exist
 	_, err = pre.GenerateReEncryptionKey("nonexistent", "alice", time.Hour)
 	if err == nil {
-		t.Fatalf("期望生成重加密密钥失败（源用户不存在），但成功了")
+		t.Fatalf("Expected re-encryption key generation to fail (source user nonexistent), but it succeeded")
 	}
-	fmt.Printf("✓ 源用户不存在时生成重加密密钥正确失败: %v\n", err)
+	fmt.Printf("✓ Re-encryption key generation correctly failed when source user nonexistent: %v\n", err)
 
 	_, err = pre.GenerateReEncryptionKey("alice", "nonexistent", time.Hour)
 	if err == nil {
-		t.Fatalf("期望生成重加密密钥失败（目标用户不存在），但成功了")
+		t.Fatalf("Expected re-encryption key generation to fail (target user nonexistent), but it succeeded")
 	}
-	fmt.Printf("✓ 目标用户不存在时生成重加密密钥正确失败: %v\n", err)
+	fmt.Printf("✓ Re-encryption key generation correctly failed when target user nonexistent: %v\n", err)
 
-	fmt.Println("=== 错误处理测试完成 ===")
+	fmt.Println("=== Error handling test complete ===")
 }
 
-// TestPerformance 性能测试
+// TestPerformance performance test
 func TestPerformance(t *testing.T) {
-	fmt.Println("=== 性能测试 ===")
+	fmt.Println("=== Performance Test ===")
 
 	pre := crypto.NewProxyReEncryption(nil)
 
-	// 生成用户密钥对
+	// Generate user key pairs
 	pre.GenerateKeyPair("alice")
 	pre.GenerateKeyPair("bob")
 
-	// 测试数据
-	testData := []byte("这是一个用于性能测试的数据块，包含一些文本内容用于测试加密解密性能。")
+	// Test data
+	testData := []byte("This is a data block for performance testing, containing some text content for encryption/decryption performance testing.")
 
-	// 测试加密性能
+	// Test encryption performance
 	encryptCount := 100
 	start := time.Now()
 	var ciphertext *crypto.Ciphertext
@@ -311,31 +311,31 @@ func TestPerformance(t *testing.T) {
 	for i := 0; i < encryptCount; i++ {
 		ciphertext, err = pre.Encrypt(testData, "alice")
 		if err != nil {
-			t.Fatalf("加密失败: %v", err)
+			t.Fatalf("Encryption failed: %v", err)
 		}
 	}
 	encryptDuration := time.Since(start)
-	fmt.Printf("✓ 加密性能: %d次加密耗时 %v，平均每次 %v\n", 
+	fmt.Printf("✓ Encryption performance: %d encryptions took %v, average %v each\n", 
 		encryptCount, encryptDuration, encryptDuration/time.Duration(encryptCount))
 
-	// 测试解密性能
+	// Test decryption performance
 	decryptCount := 100
 	start = time.Now()
 
 	for i := 0; i < decryptCount; i++ {
 		_, err = pre.Decrypt(ciphertext, "alice")
 		if err != nil {
-			t.Fatalf("解密失败: %v", err)
+			t.Fatalf("Decryption failed: %v", err)
 		}
 	}
 	decryptDuration := time.Since(start)
-	fmt.Printf("✓ 解密性能: %d次解密耗时 %v，平均每次 %v\n", 
+	fmt.Printf("✓ Decryption performance: %d decryptions took %v, average %v each\n", 
 		decryptCount, decryptDuration, decryptDuration/time.Duration(decryptCount))
 
-	// 测试重加密性能
+	// Test re-encryption performance
 	reKey, err := pre.GenerateReEncryptionKey("alice", "bob", time.Hour)
 	if err != nil {
-		t.Fatalf("生成重加密密钥失败: %v", err)
+		t.Fatalf("Failed to generate re-encryption key: %v", err)
 	}
 
 	reEncryptCount := 100
@@ -344,60 +344,60 @@ func TestPerformance(t *testing.T) {
 	for i := 0; i < reEncryptCount; i++ {
 		_, err = pre.ReEncrypt(ciphertext, reKey)
 		if err != nil {
-			t.Fatalf("重加密失败: %v", err)
+			t.Fatalf("Re-encryption failed: %v", err)
 		}
 	}
 	reEncryptDuration := time.Since(start)
-	fmt.Printf("✓ 重加密性能: %d次重加密耗时 %v，平均每次 %v\n", 
+	fmt.Printf("✓ Re-encryption performance: %d re-encryptions took %v, average %v each\n", 
 		reEncryptCount, reEncryptDuration, reEncryptDuration/time.Duration(reEncryptCount))
 
-	fmt.Println("=== 性能测试完成 ===")
+	fmt.Println("=== Performance test complete ===")
 }
 
-// TestConcurrency 并发测试
+// TestConcurrency concurrency test
 func TestConcurrency(t *testing.T) {
-	fmt.Println("=== 并发测试 ===")
+	fmt.Println("=== Concurrency Test ===")
 
 	pre := crypto.NewProxyReEncryption(nil)
 
-	// 生成用户密钥对
+	// Generate user key pairs
 	userCount := 10
 	for i := 0; i < userCount; i++ {
 		userID := fmt.Sprintf("user%d", i)
 		_, _, err := pre.GenerateKeyPair(userID)
 		if err != nil {
-			t.Fatalf("生成%s密钥对失败: %v", userID, err)
+			t.Fatalf("Failed to generate %s key pair: %v", userID, err)
 		}
 	}
 
-	// 并发加密测试
+	// Concurrent encryption test
 	concurrency := 50
 	done := make(chan bool, concurrency)
 	errors := make(chan error, concurrency)
 
-	testData := []byte("并发测试数据")
+	testData := []byte("concurrency test data")
 
 	start := time.Now()
 	for i := 0; i < concurrency; i++ {
 		go func(id int) {
 			userID := fmt.Sprintf("user%d", id%userCount)
 			
-			// 加密
+			// Encrypt
 			ciphertext, err := pre.Encrypt(testData, userID)
 			if err != nil {
-				errors <- fmt.Errorf("goroutine %d 加密失败: %v", id, err)
+				errors <- fmt.Errorf("goroutine %d encryption failed: %v", id, err)
 				return
 			}
 
-			// 解密
+			// Decrypt
 			decryptedData, err := pre.Decrypt(ciphertext, userID)
 			if err != nil {
-				errors <- fmt.Errorf("goroutine %d 解密失败: %v", id, err)
+				errors <- fmt.Errorf("goroutine %d decryption failed: %v", id, err)
 				return
 			}
 
 			if !bytes.Equal(testData, decryptedData) {
-				errors <- fmt.Errorf("goroutine %d 解密结果不匹配", id)
+				errors <- fmt.Errorf("goroutine %d decryption result mismatch", id)
 				return
 			}
 
@@ -405,65 +405,65 @@ func TestConcurrency(t *testing.T) {
 		}(i)
 	}
 
-	// 等待所有goroutine完成
+	// Wait for all goroutines to complete
 	completed := 0
 	for completed < concurrency {
 		select {
 		case <-done:
 			completed++
 		case err := <-errors:
-			t.Fatalf("并发测试失败: %v", err)
+			t.Fatalf("Concurrency test failed: %v", err)
 		case <-time.After(30 * time.Second):
-			t.Fatalf("并发测试超时")
+			t.Fatalf("Concurrency test timed out")
 		}
 	}
 
 	duration := time.Since(start)
-	fmt.Printf("✓ 并发测试完成: %d个goroutine，耗时 %v\n", concurrency, duration)
+	fmt.Printf("✓ Concurrency test complete: %d goroutines, took %v\n", concurrency, duration)
 
-	fmt.Println("=== 并发测试完成 ===")
+	fmt.Println("=== Concurrency test complete ===")
 }
 
-// BenchmarkEncryption 加密基准测试
+// BenchmarkEncryption encryption benchmark
 func BenchmarkEncryption(b *testing.B) {
 	pre := crypto.NewProxyReEncryption(nil)
 	pre.GenerateKeyPair("alice")
 	
-	testData := []byte("基准测试数据")
+	testData := []byte("benchmark test data")
 	
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		_, err := pre.Encrypt(testData, "alice")
 		if err != nil {
-			b.Fatalf("加密失败: %v", err)
+			b.Fatalf("Encryption failed: %v", err)
 		}
 	}
 }
 
-// BenchmarkDecryption 解密基准测试
+// BenchmarkDecryption decryption benchmark
 func BenchmarkDecryption(b *testing.B) {
 	pre := crypto.NewProxyReEncryption(nil)
 	pre.GenerateKeyPair("alice")
 	
-	testData := []byte("基准测试数据")
+	testData := []byte("benchmark test data")
 	ciphertext, _ := pre.Encrypt(testData, "alice")
 	
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		_, err := pre.Decrypt(ciphertext, "alice")
 		if err != nil {
-			b.Fatalf("解密失败: %v", err)
+			b.Fatalf("Decryption failed: %v", err)
 		}
 	}
 }
 
-// BenchmarkReEncryption 重加密基准测试
+// BenchmarkReEncryption re-encryption benchmark
 func BenchmarkReEncryption(b *testing.B) {
 	pre := crypto.NewProxyReEncryption(nil)
 	pre.GenerateKeyPair("alice")
 	pre.GenerateKeyPair("bob")
 	
-	testData := []byte("基准测试数据")
+	testData := []byte("benchmark test data")
 	ciphertext, _ := pre.Encrypt(testData, "alice")
 	reKey, _ := pre.GenerateReEncryptionKey("alice", "bob", time.Hour)
 	
@@ -471,15 +471,15 @@ func BenchmarkReEncryption(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		_, err := pre.ReEncrypt(ciphertext, reKey)
 		if err != nil {
-			b.Fatalf("重加密失败: %v", err)
+			b.Fatalf("Re-encryption failed: %v", err)
 		}
 	}
 }
 
-// 运行所有测试的主函数
+// Main function to run all tests
 func RunAllTests() {
-	log.Println("开始运行代理重加密系统完整测试套件...")
+	log.Println("Starting full proxy re-encryption system test suite...")
 	
-	// 这里可以添加测试运行逻辑
-	// 在实际使用中，通过 go test 命令运行
+	// Test runner logic can be added here
+	// In practice, run via the go test command
 }

@@ -14,18 +14,18 @@ var (
     once     sync.Once
 )
 
-// InitDB 初始化数据库连接和表结构
+// InitDB initializes the database connection and schema
 func InitDB(dbPath string) (*sql.DB, error) {
     var err error
     
     once.Do(func() {
         instance, err = sql.Open("sqlite3", dbPath)
         if err != nil {
-            log.Printf("数据库连接失败: %v", err)
+            log.Printf("database connection failed: %v", err)
             return
         }
         
-        // 创建用户表（如果不存在）
+        // Create users table if not exists
         _, err = instance.Exec(`
         CREATE TABLE IF NOT EXISTS users (
             username TEXT,
@@ -39,11 +39,11 @@ func InitDB(dbPath string) (*sql.DB, error) {
         )`)
         
         if err != nil {
-            log.Printf("创建用户表失败: %v", err)
+            log.Printf("failed to create users table: %v", err)
             return
         }
         
-        // 创建论文表
+        // Create papers table
         _, err = instance.Exec(`
         CREATE TABLE IF NOT EXISTS papers (
             paper_id TEXT PRIMARY KEY,
@@ -58,7 +58,7 @@ func InitDB(dbPath string) (*sql.DB, error) {
         )`)
         
         if err != nil {
-            log.Printf("创建论文表失败: %v", err)
+            log.Printf("failed to create papers table: %v", err)
             return
         }
     })
@@ -66,7 +66,7 @@ func InitDB(dbPath string) (*sql.DB, error) {
     return instance, err
 }
 
-// GetDB 获取数据库连接实例
+// GetDB returns the database connection instance
 func GetDB() (*sql.DB, error) {
     if instance == nil {
         return InitDB("./academic_publishing.db")
@@ -74,7 +74,7 @@ func GetDB() (*sql.DB, error) {
     return instance, nil
 }
 
-// CloseDB 关闭数据库连接
+// CloseDB closes the database connection
 func CloseDB() {
     if instance != nil {
         instance.Close()

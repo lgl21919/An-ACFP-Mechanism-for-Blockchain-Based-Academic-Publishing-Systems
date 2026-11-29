@@ -15,51 +15,51 @@ import (
 	"time"
 )
 
-// ProxyReEncryptionPolicy 基于代理重加密的加密策略
+// ProxyReEncryptionPolicy encryption policy based on proxy re-encryption
 type ProxyReEncryptionPolicy struct {
-	// 存储参与者的密钥对，用于模拟测试
+	// Stores participant key pairs for simulation/testing
 	participantKeys map[string]*ecdsa.PrivateKey
-	// 存储代理重加密密钥
+	// Stores proxy re-encryption keys
 	reEncryptionKeys map[string]map[string]*ReEncryptionKey
-	// 密钥过期时间管理
+	// Key expiration management
 	keyExpiration map[string]time.Time
 }
 
-// ECPoint 表示椭圆曲线上的点
+// ECPoint represents a point on the elliptic curve
 type ECPoint struct {
 	X, Y *big.Int
 }
 
-// ReEncryptionKey 代理重加密密钥 - 生产级实现
+// ReEncryptionKey proxy re-encryption key - production-grade implementation
 type ReEncryptionKey struct {
-	// 重加密密钥的核心部分
+	// Core part of the re-encryption key
 	R *big.Int
-	// 用于验证的公钥部分
+	// Public key component used for verification
 	PublicComponent *ECPoint
-	// 密钥生成时间戳
+	// Key generation timestamp
 	CreatedAt time.Time
-	// 密钥过期时间
+	// Key expiration time
 	ExpiresAt time.Time
-	// 密钥完整性验证
+	// Key integrity verification
 	MAC []byte
 }
 
-// CiphertextLevel1 第一级密文（原始加密）
+// CiphertextLevel1 level-1 ciphertext (original encryption)
 type CiphertextLevel1 struct {
 	C1 *ECPoint // g^r
-	C2 []byte   // 加密的数据
-	IV []byte   // 初始化向量
+	C2 []byte   // encrypted data
+	IV []byte   // initialization vector
 }
 
-// CiphertextLevel2 第二级密文（重加密后）
+// CiphertextLevel2 level-2 ciphertext (after re-encryption)
 type CiphertextLevel2 struct {
-	C1 *ECPoint // 转换后的点
-	C2 []byte   // 加密的数据
-	IV []byte   // 初始化向量
-	Proof []byte // 重加密证明
+	C1 *ECPoint // transformed point
+	C2 []byte   // encrypted data
+	IV []byte   // initialization vector
+	Proof []byte // re-encryption proof
 }
 
-// NewProxyReEncryptionPolicy 创建新的代理重加密策略
+// NewProxyReEncryptionPolicy creates a new proxy re-encryption policy
 func NewProxyReEncryptionPolicy() *ProxyReEncryptionPolicy {
 	return &ProxyReEncryptionPolicy{
 		participantKeys:  make(map[string]*ecdsa.PrivateKey),
@@ -68,24 +68,24 @@ func NewProxyReEncryptionPolicy() *ProxyReEncryptionPolicy {
 	}
 }
 
-// GetPolicyType 获取策略类型
+// GetPolicyType returns the policy type
 func (p *ProxyReEncryptionPolicy) GetPolicyType() string {
 	return "PROXY_REENCRYPTION"
 }
 
-// GenerateKeyPair 为参与者生成密钥对
+// GenerateKeyPair generates a key pair for a participant
 func (p *ProxyReEncryptionPolicy) GenerateKeyPair(participantID string) (*ecdsa.PrivateKey, error) {
 	privateKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
-		return nil, fmt.Errorf("生成密钥对失败: %w", err)
+		return nil, fmt.Errorf("failed to generate key pair: %w", err)
 	}
 	p.participantKeys[participantID] = privateKey
-	// 设置密钥过期时间（默认1年）
+	// Set key expiration (default 1 year)
 	p.keyExpiration[participantID] = time.Now().Add(365 * 24 * time.Hour)
 	return privateKey, nil
 }
 
-// isKeyExpired 检查密钥是否过期
+// isKeyExpired checks whether a key has expired
 func (p *ProxyReEncryptionPolicy) isKeyExpired(participantID string) bool {
 	if expTime, exists := p.keyExpiration[participantID]; exists {
 		return time.Now().After(expTime)
@@ -93,52 +93,52 @@ func (p *ProxyReEncryptionPolicy) isKeyExpired(participantID string) bool {
 	return true
 }
 
-// GenerateReEncryptionKey 生成从一个参与者到另一个参与者的重加密密钥 - 生产级实现
+// GenerateReEncryptionKey generates a re-encryption key from one participant to another - production-grade
 func (p *ProxyReEncryptionPolicy) GenerateReEncryptionKey(fromID, toID string, validDuration time.Duration) (*ReEncryptionKey, error) {
-	// 检查源密钥是否存在且未过期
+	// Check that the source key exists and is not expired
 	_, exists := p.participantKeys[fromID]
 	if !exists || p.isKeyExpired(fromID) {
 		_, err := p.GenerateKeyPair(fromID)
 		if err != nil {
-			return nil, fmt.Errorf("生成源密钥失败: %w", err)
+			return nil, fmt.Errorf("failed to generate source key: %w", err)
 		}
 	}
 
-	// 检查目标密钥是否存在且未过期
+	// Check that the target key exists and is not expired
 	toKey, exists := p.participantKeys[toID]
 	if !exists || p.isKeyExpired(toID) {
 		var err error
 		toKey, err = p.GenerateKeyPair(toID)
 		if err != nil {
-			return nil, fmt.Errorf("生成目标密钥失败: %w", err)
+			return nil, fmt.Errorf("failed to generate target key: %w", err)
 		}
 	}
 
 	curve := elliptic.P256()
 	n := curve.Params().N
 
-	// 生成随机数 r
+	// Generate random value r
 	r, err := rand.Int(rand.Reader, n)
 	if err != nil {
-		return nil, fmt.Errorf("生成随机数失败: %w", err)
+		return nil, fmt.Errorf("failed to generate random nonce: %w", err)
 	}
 
-	// 计算重加密密钥的核心部分
+	// Compute the core part of the re-encryption key
 	// R = (toKey.D * r^(-1)) mod n
 	rInv := new(big.Int).ModInverse(r, n)
 	if rInv == nil {
-		return nil, fmt.Errorf("计算随机数逆元失败")
+		return nil, fmt.Errorf("failed to compute modular inverse of random value")
 	}
 
 	reKeyCore := new(big.Int).Mul(toKey.D, rInv)
 	reKeyCore.Mod(reKeyCore, n)
 
-	// 计算公钥部分用于验证
+	// Compute the public key part for verification
 	// PublicComponent = g^r
 	gx, gy := curve.ScalarBaseMult(r.Bytes())
 	publicComponent := &ECPoint{X: gx, Y: gy}
 
-	// 创建重加密密钥
+	// Create the re-encryption key
 	now := time.Now()
 	reKey := &ReEncryptionKey{
 		R:               reKeyCore,
@@ -147,10 +147,10 @@ func (p *ProxyReEncryptionPolicy) GenerateReEncryptionKey(fromID, toID string, v
 		ExpiresAt:       now.Add(validDuration),
 	}
 
-	// 计算MAC用于完整性验证
+	// Compute MAC for integrity verification
 	reKey.MAC = p.computeReKeyMAC(reKey, fromID, toID)
 
-	// 存储重加密密钥
+	// Store the re-encryption key
 	if _, exists := p.reEncryptionKeys[fromID]; !exists {
 		p.reEncryptionKeys[fromID] = make(map[string]*ReEncryptionKey)
 	}
@@ -159,7 +159,7 @@ func (p *ProxyReEncryptionPolicy) GenerateReEncryptionKey(fromID, toID string, v
 	return reKey, nil
 }
 
-// computeReKeyMAC 计算重加密密钥的MAC
+// computeReKeyMAC computes the MAC of a re-encryption key
 func (p *ProxyReEncryptionPolicy) computeReKeyMAC(reKey *ReEncryptionKey, fromID, toID string) []byte {
 	h := hmac.New(sha256.New, []byte("PRE_REKEY_MAC_SECRET"))
 	h.Write(reKey.R.Bytes())
@@ -168,7 +168,7 @@ func (p *ProxyReEncryptionPolicy) computeReKeyMAC(reKey *ReEncryptionKey, fromID
 	h.Write([]byte(fromID))
 	h.Write([]byte(toID))
 	
-	// 添加时间戳
+	// Append timestamps
 	timeBytes := make([]byte, 8)
 	binary.BigEndian.PutUint64(timeBytes, uint64(reKey.CreatedAt.Unix()))
 	h.Write(timeBytes)
@@ -176,71 +176,71 @@ func (p *ProxyReEncryptionPolicy) computeReKeyMAC(reKey *ReEncryptionKey, fromID
 	return h.Sum(nil)
 }
 
-// verifyReKeyMAC 验证重加密密钥的MAC
+// verifyReKeyMAC verifies the MAC of a re-encryption key
 func (p *ProxyReEncryptionPolicy) verifyReKeyMAC(reKey *ReEncryptionKey, fromID, toID string) bool {
 	expectedMAC := p.computeReKeyMAC(reKey, fromID, toID)
 	return hmac.Equal(reKey.MAC, expectedMAC)
 }
 
-// Encrypt 使用代理重加密策略加密数据
+// Encrypt encrypts data with the proxy re-encryption policy
 func (p *ProxyReEncryptionPolicy) Encrypt(data []byte, participants []string) ([]byte, map[string][]byte, error) {
 	if len(participants) == 0 {
-		return nil, nil, fmt.Errorf("至少需要一个参与者")
+		return nil, nil, fmt.Errorf("at least one participant is required")
 	}
 
-	// 生成AES加密密钥
-	aesKey := make([]byte, 32) // 256位密钥
+	// Generate AES encryption key
+	aesKey := make([]byte, 32) // 256-bit key
 	if _, err := io.ReadFull(rand.Reader, aesKey); err != nil {
-		return nil, nil, fmt.Errorf("生成AES密钥失败: %w", err)
+		return nil, nil, fmt.Errorf("failed to generate AES key: %w", err)
 	}
 
-	// 使用AES-GCM加密数据
+	// Encrypt data with AES-GCM
 	block, err := aes.NewCipher(aesKey)
 	if err != nil {
-		return nil, nil, fmt.Errorf("创建AES密码块失败: %w", err)
+		return nil, nil, fmt.Errorf("failed to create AES cipher block: %w", err)
 	}
 
 	nonce := make([]byte, 12)
 	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
-		return nil, nil, fmt.Errorf("生成随机数失败: %w", err)
+		return nil, nil, fmt.Errorf("failed to generate random nonce: %w", err)
 	}
 
 	aesgcm, err := cipher.NewGCM(block)
 	if err != nil {
-		return nil, nil, fmt.Errorf("创建GCM失败: %w", err)
+		return nil, nil, fmt.Errorf("failed to create GCM: %w", err)
 	}
 
 	ciphertext := aesgcm.Seal(nil, nonce, data, nil)
 	encryptedData := append(nonce, ciphertext...)
 
-	// 为每个参与者生成密钥元数据
+	// Generate key metadata for each participant
 	metadata := make(map[string][]byte)
 	mainRecipient := participants[0]
 
-	// 为主接收者：直接使用AES密钥加密
-	// 为其他参与者：使用代理重加密
+	// For the primary recipient: encrypt with the AES key directly
+	// For other participants: use proxy re-encryption
 	for _, participant := range participants {
 		if participant == mainRecipient {
-			// 主接收者直接存储加密的AES密钥（使用其公钥加密）
+			// Primary recipient stores the encrypted AES key (encrypted under their public key)
 			if _, exists := p.participantKeys[participant]; !exists {
 				_, err := p.GenerateKeyPair(participant)
 				if err != nil {
-					return nil, nil, fmt.Errorf("为主接收者生成密钥失败: %w", err)
+					return nil, nil, fmt.Errorf("failed to generate key for primary recipient: %w", err)
 				}
 			}
-			// 简化：直接存储AES密钥（实际应用中应使用公钥加密）
+			// Simplified: store AES key directly (production should use public-key encryption)
 			metadata[participant] = append([]byte{0}, aesKey...)
 		} else {
-			// 为其他参与者生成重加密密钥
+			// Generate re-encryption keys for other participants
 			reKey, err := p.GenerateReEncryptionKey(mainRecipient, participant, 30*24*time.Hour)
 			if err != nil {
-				return nil, nil, fmt.Errorf("生成重加密密钥失败: %w", err)
+				return nil, nil, fmt.Errorf("failed to generate re-encryption key: %w", err)
 			}
-			// 简化：存储重加密密钥信息 + AES密钥（用于测试）
-			// 在实际应用中，AES密钥应该通过重加密操作恢复，而不是直接存储
+			// Simplified: store re-encryption key info + AES key (for testing)
+			// In production, the AES key should be recovered via re-encryption, not stored directly
 			reKeyData := p.serializeReEncryptionKey(reKey)
 			participantMeta := append([]byte{1}, reKeyData...)
-			participantMeta = append(participantMeta, aesKey...) // 在末尾添加AES密钥用于测试
+			participantMeta = append(participantMeta, aesKey...) // append AES key at the end for testing
 			metadata[participant] = participantMeta
 		}
 	}
@@ -248,65 +248,65 @@ func (p *ProxyReEncryptionPolicy) Encrypt(data []byte, participants []string) ([
 	return encryptedData, metadata, nil
 }
 
-// Decrypt 使用代理重加密策略解密数据
+// Decrypt decrypts data with the proxy re-encryption policy
 func (p *ProxyReEncryptionPolicy) Decrypt(encryptedData []byte, metadata map[string][]byte, participantID string) ([]byte, error) {
 	participantMetadata, exists := metadata[participantID]
 	if !exists {
-		return nil, fmt.Errorf("未找到参与者 %s 的元数据", participantID)
+		return nil, fmt.Errorf("metadata not found for participant %s", participantID)
 	}
 
 	if len(participantMetadata) == 0 {
-		return nil, fmt.Errorf("元数据为空")
+		return nil, fmt.Errorf("metadata is empty")
 	}
 
-	// 检查密文类型
+	// Check ciphertext type
 	ciphertextType := participantMetadata[0]
 	var aesKey []byte
 
 	if ciphertextType == 0 {
-		// 主接收者：直接获取AES密钥
+		// Primary recipient: obtain AES key directly
 		if len(participantMetadata) < 33 {
-			return nil, fmt.Errorf("元数据格式错误")
+			return nil, fmt.Errorf("invalid metadata format")
 		}
 		aesKey = participantMetadata[1:33]
 	} else {
-		// 其他参与者：需要从重加密密钥恢复AES密钥
-		// 简化实现：AES密钥存储在元数据的末尾（最后32字节）
+		// Other participants: recover AES key from the re-encryption key
+		// Simplified: AES key is stored at the end of metadata (last 32 bytes)
 		if len(participantMetadata) < 33 {
-			return nil, fmt.Errorf("元数据格式错误，长度不足")
+			return nil, fmt.Errorf("invalid metadata format: insufficient length")
 		}
-		// 从末尾提取AES密钥（最后32字节）
+		// Extract AES key from the end (last 32 bytes)
 		metaLen := len(participantMetadata)
 		if metaLen < 33 {
-			return nil, fmt.Errorf("元数据格式错误，无法提取AES密钥")
+			return nil, fmt.Errorf("invalid metadata format: cannot extract AES key")
 		}
 		aesKey = make([]byte, 32)
 		copy(aesKey, participantMetadata[metaLen-32:])
 	}
 
-	// 使用AES密钥解密数据
+	// Decrypt data with the AES key
 	nonce := encryptedData[:12]
 	ciphertext := encryptedData[12:]
 
 	block, err := aes.NewCipher(aesKey)
 	if err != nil {
-		return nil, fmt.Errorf("创建AES密码块失败: %w", err)
+		return nil, fmt.Errorf("failed to create AES cipher block: %w", err)
 	}
 
 	aesgcm, err := cipher.NewGCM(block)
 	if err != nil {
-		return nil, fmt.Errorf("创建GCM失败: %w", err)
+		return nil, fmt.Errorf("failed to create GCM: %w", err)
 	}
 
 	plaintext, err := aesgcm.Open(nil, nonce, ciphertext, nil)
 	if err != nil {
-		return nil, fmt.Errorf("解密数据失败: %w", err)
+		return nil, fmt.Errorf("failed to decrypt data: %w", err)
 	}
 
 	return plaintext, nil
 }
 
-// 序列化和反序列化方法
+// Serialization and deserialization helpers
 func (p *ProxyReEncryptionPolicy) serializeCiphertextLevel1(ct1 *CiphertextLevel1) []byte {
 	result := make([]byte, 0)
 	
@@ -339,7 +339,7 @@ func (p *ProxyReEncryptionPolicy) serializeCiphertextLevel1(ct1 *CiphertextLevel
 
 func (p *ProxyReEncryptionPolicy) deserializeCiphertextLevel1(data []byte) (*CiphertextLevel1, error) {
 	if len(data) < 70 { // 32+32+2+4 minimum
-		return nil, fmt.Errorf("数据长度不足")
+		return nil, fmt.Errorf("insufficient data length")
 	}
 	
 	offset := 0
@@ -356,7 +356,7 @@ func (p *ProxyReEncryptionPolicy) deserializeCiphertextLevel1(data []byte) (*Cip
 	ivLen := binary.BigEndian.Uint16(data[offset:offset+2])
 	offset += 2
 	if offset+int(ivLen) > len(data) {
-		return nil, fmt.Errorf("IV长度超出数据范围")
+		return nil, fmt.Errorf("IV length exceeds data bounds")
 	}
 	iv := make([]byte, ivLen)
 	copy(iv, data[offset:offset+int(ivLen)])
@@ -364,12 +364,12 @@ func (p *ProxyReEncryptionPolicy) deserializeCiphertextLevel1(data []byte) (*Cip
 	
 	// C2
 	if offset+4 > len(data) {
-		return nil, fmt.Errorf("C2长度字段超出数据范围")
+		return nil, fmt.Errorf("C2 length field exceeds data bounds")
 	}
 	c2Len := binary.BigEndian.Uint32(data[offset:offset+4])
 	offset += 4
 	if offset+int(c2Len) > len(data) {
-		return nil, fmt.Errorf("C2数据超出范围")
+		return nil, fmt.Errorf("C2 data exceeds bounds")
 	}
 	c2 := make([]byte, c2Len)
 	copy(c2, data[offset:offset+int(c2Len)])
@@ -420,7 +420,7 @@ func (p *ProxyReEncryptionPolicy) serializeCiphertextLevel2(ct2 *CiphertextLevel
 
 func (p *ProxyReEncryptionPolicy) deserializeCiphertextLevel2(data []byte) (*CiphertextLevel2, error) {
 	if len(data) < 72 { // 32+32+2+4+2 minimum
-		return nil, fmt.Errorf("数据长度不足")
+		return nil, fmt.Errorf("insufficient data length")
 	}
 	
 	offset := 0
@@ -437,7 +437,7 @@ func (p *ProxyReEncryptionPolicy) deserializeCiphertextLevel2(data []byte) (*Cip
 	ivLen := binary.BigEndian.Uint16(data[offset:offset+2])
 	offset += 2
 	if offset+int(ivLen) > len(data) {
-		return nil, fmt.Errorf("IV长度超出数据范围")
+		return nil, fmt.Errorf("IV length exceeds data bounds")
 	}
 	iv := make([]byte, ivLen)
 	copy(iv, data[offset:offset+int(ivLen)])
@@ -445,12 +445,12 @@ func (p *ProxyReEncryptionPolicy) deserializeCiphertextLevel2(data []byte) (*Cip
 	
 	// C2
 	if offset+4 > len(data) {
-		return nil, fmt.Errorf("C2长度字段超出数据范围")
+		return nil, fmt.Errorf("C2 length field exceeds data bounds")
 	}
 	c2Len := binary.BigEndian.Uint32(data[offset:offset+4])
 	offset += 4
 	if offset+int(c2Len) > len(data) {
-		return nil, fmt.Errorf("C2数据超出范围")
+		return nil, fmt.Errorf("C2 data exceeds bounds")
 	}
 	c2 := make([]byte, c2Len)
 	copy(c2, data[offset:offset+int(c2Len)])
@@ -458,12 +458,12 @@ func (p *ProxyReEncryptionPolicy) deserializeCiphertextLevel2(data []byte) (*Cip
 	
 	// Proof
 	if offset+2 > len(data) {
-		return nil, fmt.Errorf("Proof长度字段超出数据范围")
+		return nil, fmt.Errorf("Proof length field exceeds data bounds")
 	}
 	proofLen := binary.BigEndian.Uint16(data[offset:offset+2])
 	offset += 2
 	if offset+int(proofLen) > len(data) {
-		return nil, fmt.Errorf("Proof数据超出范围")
+		return nil, fmt.Errorf("Proof data exceeds bounds")
 	}
 	proof := make([]byte, proofLen)
 	copy(proof, data[offset:offset+int(proofLen)])

@@ -9,24 +9,24 @@ import (
 	"time"
 )
 
-// ProxyServer 代理重加密服务器
+// ProxyServer proxy re-encryption server
 type ProxyServer struct {
 	pre    *ProxyReEncryption
 	mu     sync.RWMutex
 	config *ServerConfig
-	// 请求日志
+	// Request log
 	requestLog []RequestLog
 }
 
-// ServerConfig 服务器配置
+// ServerConfig server configuration
 type ServerConfig struct {
-	Port           string        // 服务端口
-	MaxRequests    int           // 最大并发请求数
-	RequestTimeout time.Duration // 请求超时时间
-	LogRequests    bool          // 是否记录请求日志
+	Port           string        // service port
+	MaxRequests    int           // max concurrent requests
+	RequestTimeout time.Duration // request timeout
+	LogRequests    bool          // whether to log requests
 }
 
-// RequestLog 请求日志
+// RequestLog Request log
 type RequestLog struct {
 	Timestamp time.Time `json:"timestamp"`
 	Operation string    `json:"operation"`
@@ -36,14 +36,14 @@ type RequestLog struct {
 	Error     string    `json:"error,omitempty"`
 }
 
-// ReEncryptRequest 重加密请求
+// ReEncryptRequest re-encryption request
 type ReEncryptRequest struct {
 	Ciphertext *Ciphertext `json:"ciphertext"`
 	FromID     string      `json:"from_id"`
 	ToID       string      `json:"to_id"`
 }
 
-// ReEncryptResponse 重加密响应
+// ReEncryptResponse re-encryption response
 type ReEncryptResponse struct {
 	Success           bool                   `json:"success"`
 	ReEncryptedCt     *ReEncryptedCiphertext `json:"re_encrypted_ciphertext,omitempty"`
@@ -51,12 +51,12 @@ type ReEncryptResponse struct {
 	ProcessingTime    time.Duration          `json:"processing_time"`
 }
 
-// KeyGenerationRequest 密钥生成请求
+// KeyGenerationRequest key generation request
 type KeyGenerationRequest struct {
 	UserID string `json:"user_id"`
 }
 
-// KeyGenerationResponse 密钥生成响应
+// KeyGenerationResponse key generation response
 type KeyGenerationResponse struct {
 	Success    bool   `json:"success"`
 	PublicKeyX string `json:"public_key_x,omitempty"`
@@ -64,57 +64,57 @@ type KeyGenerationResponse struct {
 	Error      string `json:"error,omitempty"`
 }
 
-// ReKeyGenerationRequest 重加密密钥生成请求
+// ReKeyGenerationRequest re-encryption key generation request
 type ReKeyGenerationRequest struct {
 	FromID     string        `json:"from_id"`
 	ToID       string        `json:"to_id"`
 	Expiration time.Duration `json:"expiration"`
 }
 
-// ReKeyGenerationResponse 重加密密钥生成响应
+// ReKeyGenerationResponse re-encryption key generation response
 type ReKeyGenerationResponse struct {
 	Success bool   `json:"success"`
 	KeyID   string `json:"key_id,omitempty"`
 	Error   string `json:"error,omitempty"`
 }
 
-// ReEncryptionPolicy 重加密策略
+// ReEncryptionPolicy re-encryption policy
 type ReEncryptionPolicy struct {
-	// 策略ID
+	// Policy ID
 	PolicyID string
-	// 源用户ID
+	// Source user ID
 	FromID string
-	// 目标用户ID
+	// Target user ID
 	ToID string
-	// 策略创建时间
+	// Policy creation time
 	CreatedAt time.Time
-	// 策略过期时间
+	// Policy expiration time
 	ExpiresAt time.Time
-	// 是否启用
+	// Whether enabled
 	Enabled bool
-	// 使用次数限制
+	// Usage limit
 	MaxUsage int
-	// 当前使用次数
+	// Current usage count
 	CurrentUsage int
 }
 
-// ServerStats 服务器统计信息
+// ServerStats server statistics
 type ServerStats struct {
-	// 总重加密次数
+	// Total re-encryption count
 	TotalReEncryptions int64
-	// 成功重加密次数
+	// Successful re-encryption count
 	SuccessfulReEncryptions int64
-	// 失败重加密次数
+	// Failed re-encryption count
 	FailedReEncryptions int64
-	// 策略违规次数
+	// Policy violation count
 	PolicyViolations int64
-	// 服务器启动时间
+	// Server start time
 	StartTime time.Time
-	// 最后活动时间
+	// Last activity time
 	LastActivity time.Time
 }
 
-// NewProxyServer 创建新的代理服务器
+// NewProxyServer creates a new proxy server
 func NewProxyServer(pre *ProxyReEncryption, config *ServerConfig) *ProxyServer {
 	if config == nil {
 		config = &ServerConfig{
@@ -132,33 +132,33 @@ func NewProxyServer(pre *ProxyReEncryption, config *ServerConfig) *ProxyServer {
 	}
 }
 
-// SetupRoutes 设置路由并返回HTTP处理器
+// SetupRoutes sets up routes and returns the HTTP handler
 func (ps *ProxyServer) SetupRoutes() http.Handler {
 	mux := http.NewServeMux()
 
-	// 注册路由
+	// Register routes
 	mux.HandleFunc("/api/v1/reencrypt", ps.handleReEncrypt)
 	mux.HandleFunc("/api/v1/keygen", ps.handleKeyGeneration)
 	mux.HandleFunc("/api/v1/rekeygen", ps.handleReKeyGeneration)
 	mux.HandleFunc("/api/v1/status", ps.handleStatus)
 	mux.HandleFunc("/api/v1/logs", ps.handleLogs)
 
-	// 添加中间件
+	// Add middleware
 	handler := ps.loggingMiddleware(ps.timeoutMiddleware(mux))
 	return handler
 }
 
-// Start 启动代理服务器
+// Start starts the proxy server
 func (ps *ProxyServer) Start() error {
 	handler := ps.SetupRoutes()
-	log.Printf("代理重加密服务器启动在端口 %s", ps.config.Port)
+	log.Printf("Proxy re-encryption server started on port %s", ps.config.Port)
 	return http.ListenAndServe(ps.config.Port, handler)
 }
 
-// handleReEncrypt 处理重加密请求
+// handleReEncrypt handles re-encryption requests
 func (ps *ProxyServer) handleReEncrypt(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "只支持POST方法", http.StatusMethodNotAllowed)
+		http.Error(w, "POST method only", http.StatusMethodNotAllowed)
 		return
 	}
 
@@ -166,11 +166,11 @@ func (ps *ProxyServer) handleReEncrypt(w http.ResponseWriter, r *http.Request) {
 	var req ReEncryptRequest
 	var resp ReEncryptResponse
 
-	// 解析请求
+	// Parse request
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		resp = ReEncryptResponse{
 			Success:        false,
-			Error:          fmt.Sprintf("解析请求失败: %v", err),
+			Error:          fmt.Sprintf("failed to parse request: %v", err),
 			ProcessingTime: time.Since(start),
 		}
 		ps.logRequest("reencrypt", req.FromID, req.ToID, false, resp.Error)
@@ -178,12 +178,12 @@ func (ps *ProxyServer) handleReEncrypt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 获取重加密密钥
+	// Get re-encryption key
 	reKey, err := ps.pre.GetReEncryptionKey(req.FromID, req.ToID)
 	if err != nil {
 		resp = ReEncryptResponse{
 			Success:        false,
-			Error:          fmt.Sprintf("获取重加密密钥失败: %v", err),
+			Error:          fmt.Sprintf("failed to get re-encryption key: %v", err),
 			ProcessingTime: time.Since(start),
 		}
 		ps.logRequest("reencrypt", req.FromID, req.ToID, false, resp.Error)
@@ -191,12 +191,12 @@ func (ps *ProxyServer) handleReEncrypt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 执行重加密
+	// Perform re-encryption
 	reEncryptedCt, err := ps.pre.ReEncrypt(req.Ciphertext, reKey)
 	if err != nil {
 		resp = ReEncryptResponse{
 			Success:        false,
-			Error:          fmt.Sprintf("重加密失败: %v", err),
+			Error:          fmt.Sprintf("re-encryption failed: %v", err),
 			ProcessingTime: time.Since(start),
 		}
 		ps.logRequest("reencrypt", req.FromID, req.ToID, false, resp.Error)
@@ -214,33 +214,33 @@ func (ps *ProxyServer) handleReEncrypt(w http.ResponseWriter, r *http.Request) {
 	ps.sendResponse(w, resp)
 }
 
-// handleKeyGeneration 处理密钥生成请求
+// handleKeyGeneration handles key generation requests
 func (ps *ProxyServer) handleKeyGeneration(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "只支持POST方法", http.StatusMethodNotAllowed)
+		http.Error(w, "POST method only", http.StatusMethodNotAllowed)
 		return
 	}
 
 	var req KeyGenerationRequest
 	var resp KeyGenerationResponse
 
-	// 解析请求
+	// Parse request
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		resp = KeyGenerationResponse{
 			Success: false,
-			Error:   fmt.Sprintf("解析请求失败: %v", err),
+			Error:   fmt.Sprintf("failed to parse request: %v", err),
 		}
 		ps.logRequest("keygen", req.UserID, "", false, resp.Error)
 		ps.sendResponse(w, resp)
 		return
 	}
 
-	// 生成密钥对
+	// Generate key pair
 	_, publicKey, err := ps.pre.GenerateKeyPair(req.UserID)
 	if err != nil {
 		resp = KeyGenerationResponse{
 			Success: false,
-			Error:   fmt.Sprintf("生成密钥对失败: %v", err),
+			Error:   fmt.Sprintf("failed to generate key pair: %v", err),
 		}
 		ps.logRequest("keygen", req.UserID, "", false, resp.Error)
 		ps.sendResponse(w, resp)
@@ -257,33 +257,33 @@ func (ps *ProxyServer) handleKeyGeneration(w http.ResponseWriter, r *http.Reques
 	ps.sendResponse(w, resp)
 }
 
-// handleReKeyGeneration 处理重加密密钥生成请求
+// handleReKeyGeneration handles re-encryption key generation requests
 func (ps *ProxyServer) handleReKeyGeneration(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "只支持POST方法", http.StatusMethodNotAllowed)
+		http.Error(w, "POST method only", http.StatusMethodNotAllowed)
 		return
 	}
 
 	var req ReKeyGenerationRequest
 	var resp ReKeyGenerationResponse
 
-	// 解析请求
+	// Parse request
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		resp = ReKeyGenerationResponse{
 			Success: false,
-			Error:   fmt.Sprintf("解析请求失败: %v", err),
+			Error:   fmt.Sprintf("failed to parse request: %v", err),
 		}
 		ps.logRequest("rekeygen", req.FromID, req.ToID, false, resp.Error)
 		ps.sendResponse(w, resp)
 		return
 	}
 
-	// 生成重加密密钥（无需使用返回值，避免未使用变量）
+	// Generate re-encryption key (return value unused to avoid unused-variable warnings)
 	_, err := ps.pre.GenerateReEncryptionKey(req.FromID, req.ToID, req.Expiration)
 	if err != nil {
 		resp = ReKeyGenerationResponse{
 			Success: false,
-			Error:   fmt.Sprintf("生成重加密密钥失败: %v", err),
+			Error:   fmt.Sprintf("failed to generate re-encryption key: %v", err),
 		}
 		ps.logRequest("rekeygen", req.FromID, req.ToID, false, resp.Error)
 		ps.sendResponse(w, resp)
@@ -300,10 +300,10 @@ func (ps *ProxyServer) handleReKeyGeneration(w http.ResponseWriter, r *http.Requ
 	ps.sendResponse(w, resp)
 }
 
-// handleStatus 处理状态查询请求
+// handleStatus handles status query requests
 func (ps *ProxyServer) handleStatus(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		http.Error(w, "只支持GET方法", http.StatusMethodNotAllowed)
+		http.Error(w, "GET method only", http.StatusMethodNotAllowed)
 		return
 	}
 
@@ -317,10 +317,10 @@ func (ps *ProxyServer) handleStatus(w http.ResponseWriter, r *http.Request) {
 	ps.sendResponse(w, status)
 }
 
-// handleLogs 处理日志查询请求
+// handleLogs handles log query requests
 func (ps *ProxyServer) handleLogs(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		http.Error(w, "只支持GET方法", http.StatusMethodNotAllowed)
+		http.Error(w, "GET method only", http.StatusMethodNotAllowed)
 		return
 	}
 
@@ -337,7 +337,7 @@ func (ps *ProxyServer) handleLogs(w http.ResponseWriter, r *http.Request) {
 	ps.sendResponse(w, response)
 }
 
-// logRequest 记录请求日志
+// logRequest records a request log entry
 func (ps *ProxyServer) logRequest(operation, fromID, toID string, success bool, errorMsg string) {
 	if !ps.config.LogRequests {
 		return
@@ -357,22 +357,22 @@ func (ps *ProxyServer) logRequest(operation, fromID, toID string, success bool, 
 
 	ps.requestLog = append(ps.requestLog, logEntry)
 
-	// 限制日志数量，保留最近的1000条
+	// Cap log size; keep the most recent 1000 entries
 	if len(ps.requestLog) > 1000 {
 		ps.requestLog = ps.requestLog[len(ps.requestLog)-1000:]
 	}
 }
 
-// sendResponse 发送响应
+// sendResponse sends a response
 func (ps *ProxyServer) sendResponse(w http.ResponseWriter, data interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(data); err != nil {
-		log.Printf("发送响应失败: %v", err)
-		http.Error(w, "内部服务器错误", http.StatusInternalServerError)
+		log.Printf("failed to send response: %v", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
 	}
 }
 
-// loggingMiddleware 日志中间件
+// loggingMiddleware logging middleware
 func (ps *ProxyServer) loggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -381,12 +381,12 @@ func (ps *ProxyServer) loggingMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// timeoutMiddleware 超时中间件
+// timeoutMiddleware timeout middleware
 func (ps *ProxyServer) timeoutMiddleware(next http.Handler) http.Handler {
-	return http.TimeoutHandler(next, ps.config.RequestTimeout, "请求超时")
+	return http.TimeoutHandler(next, ps.config.RequestTimeout, "Request timeout")
 }
 
-// GetStats 获取服务器统计信息
+// GetStats returns server statistics
 func (ps *ProxyServer) GetStats() map[string]interface{} {
 	ps.mu.RLock()
 	defer ps.mu.RUnlock()
@@ -409,6 +409,6 @@ func (ps *ProxyServer) GetStats() map[string]interface{} {
 		"success_requests":  successCount,
 		"error_requests":    errorCount,
 		"operation_counts":  operationCounts,
-		"server_start_time": time.Now(), // 这里应该记录实际的启动时间
+		"server_start_time": time.Now(), // should record the actual start time
 	}
 }

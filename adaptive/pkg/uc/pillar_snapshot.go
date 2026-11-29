@@ -14,10 +14,10 @@ import (
 // UCOrientedPillars are the four variables that distinguish UC-oriented experiment
 // instances. They parallel true UC pillars, but form / checking / rigor are weakened:
 //
-//	建模假设: mathematical premises → engineering + experimental constraints
-//	协议代码: ITM programs → Go executable slices
-//	底层假设: reduction targets → lemma premises
-//	组合方式: composition theorem → hybrid argument + strategy configuration
+//	Modeling assumptions: mathematical premises → engineering + experimental constraints
+//	Protocol code: ITM programs → Go executable slices
+//	Underlying assumptions: reduction targets → lemma premises
+//	Composition method: composition theorem → hybrid argument + strategy configuration
 type UCOrientedPillars struct {
 	ModelingAssumptions PillarModeling `json:"modeling_assumptions"`
 	ProtocolCode        PillarProtocol `json:"protocol_code"`

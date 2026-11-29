@@ -13,109 +13,109 @@ import (
 	"math/big"
 )
 
-// ECDHEncryptionPolicy 基于ECDH和HKDF的加密策略
+// ECDHEncryptionPolicy encryption policy based on ECDH and HKDF
 type ECDHEncryptionPolicy struct{
-	// 存储参与者的密钥对，用于模拟测试
+	// Stores participant key pairs for simulation/testing
 	participantKeys map[string]*ecdsa.PrivateKey
 }
 
-// NewECDHEncryptionPolicy 创建新的ECDH加密策略
+// NewECDHEncryptionPolicy creates a new ECDH encryption policy
 func NewECDHEncryptionPolicy() *ECDHEncryptionPolicy {
 	return &ECDHEncryptionPolicy{
 		participantKeys: make(map[string]*ecdsa.PrivateKey),
 	}
 }
 
-// GetPolicyType 获取策略类型
+// GetPolicyType returns the policy type
 func (p *ECDHEncryptionPolicy) GetPolicyType() string {
 	return "ECDH_HKDF"
 }
 
-// Encrypt 使用ECDH和HKDF加密数据
+// Encrypt encrypts data with ECDH and HKDF
 func (p *ECDHEncryptionPolicy) Encrypt(data []byte, participants []string) ([]byte, map[string][]byte, error) {
-	// 生成临时密钥对
+	// Generate ephemeral key pair
 	ephemeralKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
-		return nil, nil, fmt.Errorf("生成临时密钥对失败: %w", err)
+		return nil, nil, fmt.Errorf("failed to generate ephemeral key pair: %w", err)
 	}
 	
-	// 生成AES加密密钥
-	aesKey := make([]byte, 32) // 256位密钥
+	// Generate AES encryption key
+	aesKey := make([]byte, 32) // 256-bit key
 	if _, err := io.ReadFull(rand.Reader, aesKey); err != nil {
-		return nil, nil, fmt.Errorf("生成AES密钥失败: %w", err)
+		return nil, nil, fmt.Errorf("failed to generate AES key: %w", err)
 	}
 	
-	// 使用AES-GCM加密数据
+	// Encrypt data with AES-GCM
 	block, err := aes.NewCipher(aesKey)
 	if err != nil {
-		return nil, nil, fmt.Errorf("创建AES密码块失败: %w", err)
+		return nil, nil, fmt.Errorf("failed to create AES cipher block: %w", err)
 	}
 	
 	nonce := make([]byte, 12)
 	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
-		return nil, nil, fmt.Errorf("生成随机数失败: %w", err)
+		return nil, nil, fmt.Errorf("failed to generate random nonce: %w", err)
 	}
 	
 	aesgcm, err := cipher.NewGCM(block)
 	if err != nil {
-		return nil, nil, fmt.Errorf("创建GCM失败: %w", err)
+		return nil, nil, fmt.Errorf("failed to create GCM: %w", err)
 	}
 	
 	ciphertext := aesgcm.Seal(nil, nonce, data, nil)
 	
-	// 将nonce附加到密文
+	// Prepend nonce to ciphertext
 	encryptedData := append(nonce, ciphertext...)
 	
-	// 为每个参与者生成密钥元数据
+	// Generate key metadata for each participant
 	metadata := make(map[string][]byte)
 	
-	// 临时公钥字节
+	// Ephemeral public key bytes
 	ephemeralPubKeyBytes := elliptic.Marshal(elliptic.P256(), ephemeralKey.PublicKey.X, ephemeralKey.PublicKey.Y)
 	
 	for _, participant := range participants {
-		// 为每个参与者生成或获取密钥对
+		// Generate or fetch a key pair for each participant
 		recipientKey, exists := p.participantKeys[participant]
 		if !exists {
-			// 如果不存在，为参与者生成新的密钥对
+			// If absent, generate a new key pair for the participant
 			recipientKey, err = ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 			if err != nil {
-				return nil, nil, fmt.Errorf("为参与者生成密钥失败: %w", err)
+				return nil, nil, fmt.Errorf("failed to generate key for participant: %w", err)
 			}
 			p.participantKeys[participant] = recipientKey
 		}
 		
-		// 计算共享密钥
+		// Compute shared secret
 		x, _ := elliptic.P256().ScalarMult(recipientKey.PublicKey.X, recipientKey.PublicKey.Y, 
 			ephemeralKey.D.Bytes())
 		
-		// 使用HKDF从共享密钥派生加密密钥
+		// Derive encryption key from shared secret via HKDF
 		sharedSecret := x.Bytes()
 		kdf := hkdf.New(sha256.New, sharedSecret, nil, []byte("ECDH key derivation"))
 		
 		derivedKey := make([]byte, 32)
 		if _, err := io.ReadFull(kdf, derivedKey); err != nil {
-			return nil, nil, fmt.Errorf("派生密钥失败: %w", err)
+			return nil, nil, fmt.Errorf("failed to derive key: %w", err)
 		}
 		
-		// 使用派生密钥加密AES密钥
+		// Encrypt the AES key with the derived key
 		block, err := aes.NewCipher(derivedKey)
 		if err != nil {
-			return nil, nil, fmt.Errorf("创建AES密码块失败: %w", err)
+			return nil, nil, fmt.Errorf("failed to create AES cipher block: %w", err)
 		}
 		
 		nonceKey := make([]byte, 12)
 		if _, err := io.ReadFull(rand.Reader, nonceKey); err != nil {
-			return nil, nil, fmt.Errorf("生成随机数失败: %w", err)
+			return nil, nil, fmt.Errorf("failed to generate random nonce: %w", err)
 		}
 		
 		aesgcm, err := cipher.NewGCM(block)
 		if err != nil {
-			return nil, nil, fmt.Errorf("创建GCM失败: %w", err)
+			return nil, nil, fmt.Errorf("failed to create GCM: %w", err)
 		}
 		
 		encryptedKey := aesgcm.Seal(nil, nonceKey, aesKey, nil)
 		
-		// 元数据包含: 临时公钥 + nonce + 加密的AES密钥
+		// Metadata layout: ephemeral public key + nonce + encrypted AES key
 		participantMetadata := append(ephemeralPubKeyBytes, nonceKey...)
 		participantMetadata = append(participantMetadata, encryptedKey...)
 		
@@ -125,45 +125,45 @@ func (p *ECDHEncryptionPolicy) Encrypt(data []byte, participants []string) ([]by
 	return encryptedData, metadata, nil
 }
 
-// Decrypt 使用ECDH和HKDF解密数据
+// Decrypt decrypts data with ECDH and HKDF
 func (p *ECDHEncryptionPolicy) Decrypt(encryptedData []byte, metadata map[string][]byte, participantID string) ([]byte, error) {
 	participantMetadata, exists := metadata[participantID]
 	if !exists {
-		return nil, fmt.Errorf("未找到参与者 %s 的元数据", participantID)
+		return nil, fmt.Errorf("metadata not found for participant %s", participantID)
 	}
 	
-	// 检查元数据长度（至少需要公钥 + 12字节nonce）
+	// Check metadata length (at least public key + 12-byte nonce)
 	if len(participantMetadata) < 45 {
-		return nil, fmt.Errorf("元数据长度不足，期望至少45字节，实际%d字节", len(participantMetadata))
+		return nil, fmt.Errorf("insufficient metadata length: expected at least 45 bytes, got %d", len(participantMetadata))
 	}
 	
-	// 解析元数据
-	// 临时公钥可能是65字节（未压缩）或33字节（压缩），或64字节（某些特殊情况）
-	// 对于P256曲线，未压缩格式通常是65字节（0x04 + 32字节X + 32字节Y）
-	// 动态检测公钥长度：尝试从最大长度开始，逐步减小
+	// Parse metadata
+	// Ephemeral public key may be 65 bytes (uncompressed), 33 (compressed), or 64 (special cases)
+	// For P-256, uncompressed form is typically 65 bytes (0x04 + 32-byte X + 32-byte Y)
+	// Detect public key length dynamically: try from longest to shortest
 	
 	var x, y *big.Int
 	var nonceKey, encryptedKey []byte
 	
-	// 尝试不同的公钥长度（从大到小）
+	// Try different public key lengths (longest first)
 	for _, keyLen := range []int{65, 64, 33} {
 		if len(participantMetadata) < keyLen+12 {
-			continue // 元数据长度不足
+			continue // insufficient metadata length
 		}
 		
 		ephemeralPubKeyBytes := participantMetadata[:keyLen]
 		
-		// 如果是64字节，尝试添加前缀0x04
+		// If 64 bytes, try prepending 0x04
 		if keyLen == 64 {
-			// 检查第一个字节是否是0x04
+			// Check whether the first byte is already 0x04
 			if len(participantMetadata) > 0 && participantMetadata[0] != 0x04 {
-				// 手动添加前缀字节0x04（未压缩格式）
+				// Manually prepend 0x04 (uncompressed format)
 				ephemeralPubKeyBytesWithPrefix := make([]byte, 65)
 				ephemeralPubKeyBytesWithPrefix[0] = 0x04
 				copy(ephemeralPubKeyBytesWithPrefix[1:], ephemeralPubKeyBytes)
 				x, y = elliptic.Unmarshal(elliptic.P256(), ephemeralPubKeyBytesWithPrefix)
 			} else {
-				// 如果第一个字节已经是0x04，说明实际是65字节，但被截断了
+				// If the first byte is already 0x04, the real length is 65 but was truncated
 				x, y = nil, nil
 			}
 		} else {
@@ -178,14 +178,14 @@ func (p *ECDHEncryptionPolicy) Decrypt(encryptedData []byte, metadata map[string
 	}
 	
 	if x == nil {
-		return nil, fmt.Errorf("解析公钥失败，元数据长度: %d字节，前几个字节: %v", 
+		return nil, fmt.Errorf("failed to parse public key, metadata length: %d bytes, leading bytes: %v", 
 			len(participantMetadata), participantMetadata[:min(20, len(participantMetadata))])
 	}
 	
 	return p.decryptWithMetadata(encryptedData, x, y, nonceKey, encryptedKey, participantID)
 }
 
-// min 返回两个整数中的较小值
+// min returns the smaller of two integers
 func min(a, b int) int {
 	if a < b {
 		return a
@@ -193,66 +193,66 @@ func min(a, b int) int {
 	return b
 }
 
-// decryptWithMetadata 使用解析后的元数据解密数据
+// decryptWithMetadata decrypts data using parsed metadata
 func (p *ECDHEncryptionPolicy) decryptWithMetadata(encryptedData []byte, x, y *big.Int, nonceKey, encryptedKey []byte, participantID string) ([]byte, error) {
-	// 获取参与者的私钥
+	// Get the participant's private key
 	recipientKey, exists := p.participantKeys[participantID]
 	if !exists {
-		return nil, fmt.Errorf("未找到参与者 %s 的私钥", participantID)
+		return nil, fmt.Errorf("private key not found for participant %s", participantID)
 	}
 	
-	// 计算共享密钥
+	// Compute shared secret
 	sharedX, _ := elliptic.P256().ScalarMult(x, y, recipientKey.D.Bytes())
 	
-	// 使用HKDF从共享密钥派生加密密钥
+	// Derive encryption key from shared secret via HKDF
 	sharedSecret := sharedX.Bytes()
 	kdf := hkdf.New(sha256.New, sharedSecret, nil, []byte("ECDH key derivation"))
 	
 	derivedKey := make([]byte, 32)
 	if _, err := io.ReadFull(kdf, derivedKey); err != nil {
-		return nil, fmt.Errorf("派生密钥失败: %w", err)
+		return nil, fmt.Errorf("failed to derive key: %w", err)
 	}
 	
-	// 使用派生密钥解密AES密钥
+	// Decrypt the AES key with the derived key
 	block, err := aes.NewCipher(derivedKey)
 	if err != nil {
-		return nil, fmt.Errorf("创建AES密码块失败: %w", err)
+		return nil, fmt.Errorf("failed to create AES cipher block: %w", err)
 	}
 	
 	aesgcm, err := cipher.NewGCM(block)
 	if err != nil {
-		return nil, fmt.Errorf("创建GCM失败: %w", err)
+		return nil, fmt.Errorf("failed to create GCM: %w", err)
 	}
 	
 	aesKey, err := aesgcm.Open(nil, nonceKey, encryptedKey, nil)
 	if err != nil {
-		return nil, fmt.Errorf("解密AES密钥失败: %w", err)
+		return nil, fmt.Errorf("failed to decrypt AES key: %w", err)
 	}
 	
-	// 使用AES密钥解密数据
-	// 检查加密数据长度
+	// Decrypt data with the AES key
+	// Check encrypted data length
 	if len(encryptedData) < 12 {
-		return nil, fmt.Errorf("加密数据长度不足，期望至少12字节，实际%d字节", len(encryptedData))
+		return nil, fmt.Errorf("insufficient encrypted data length: expected at least 12 bytes, got %d", len(encryptedData))
 	}
 	
-	// 前12字节是nonce
+	// First 12 bytes are the nonce
 	nonce := encryptedData[:12]
-	// 剩余部分是密文
+	// Remaining bytes are the ciphertext
 	ciphertext := encryptedData[12:]
 	
 	block, err = aes.NewCipher(aesKey)
 	if err != nil {
-		return nil, fmt.Errorf("创建AES密码块失败: %w", err)
+		return nil, fmt.Errorf("failed to create AES cipher block: %w", err)
 	}
 	
 	aesgcm, err = cipher.NewGCM(block)
 	if err != nil {
-		return nil, fmt.Errorf("创建GCM失败: %w", err)
+		return nil, fmt.Errorf("failed to create GCM: %w", err)
 	}
 	
 	plaintext, err := aesgcm.Open(nil, nonce, ciphertext, nil)
 	if err != nil {
-		return nil, fmt.Errorf("解密数据失败: %w", err)
+		return nil, fmt.Errorf("failed to decrypt data: %w", err)
 	}
 	
 	return plaintext, nil

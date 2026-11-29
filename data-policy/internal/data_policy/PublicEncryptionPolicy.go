@@ -4,22 +4,22 @@ import (
 	//"fmt"
 )
 
-// PublicEncryptionPolicy 公开数据策略（不加密）
+// PublicEncryptionPolicy public data policy (no encryption)
 type PublicEncryptionPolicy struct{}
 
-// NewPublicEncryptionPolicy 创建新的公开数据策略
+// NewPublicEncryptionPolicy creates a new public data policy
 func NewPublicEncryptionPolicy() *PublicEncryptionPolicy {
 	return &PublicEncryptionPolicy{}
 }
 
-// GetPolicyType 获取策略类型
+// GetPolicyType returns the policy type
 func (p *PublicEncryptionPolicy) GetPolicyType() string {
 	return "PUBLIC"
 }
 
-// Encrypt 公开数据不进行加密
+// Encrypt does not encrypt public data
 func (p *PublicEncryptionPolicy) Encrypt(data []byte, participants []string) ([]byte, map[string][]byte, error) {
-	// 出版阶段数据是公开的，不进行加密
+	// Publication-phase data is public; no encryption
 	metadata := make(map[string][]byte)
 	for _, participant := range participants {
 		metadata[participant] = []byte("PUBLIC")
@@ -28,8 +28,8 @@ func (p *PublicEncryptionPolicy) Encrypt(data []byte, participants []string) ([]
 	return data, metadata, nil
 }
 
-// Decrypt 公开数据不需要解密
+// Decrypt does not need to decrypt public data
 func (p *PublicEncryptionPolicy) Decrypt(encryptedData []byte, metadata map[string][]byte, participantID string) ([]byte, error) {
-	// 出版阶段数据是公开的，直接返回
+	// Publication-phase data is public; return as-is
 	return encryptedData, nil
 }

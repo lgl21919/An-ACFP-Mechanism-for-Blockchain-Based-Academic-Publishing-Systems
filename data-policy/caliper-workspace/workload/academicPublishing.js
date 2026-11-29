@@ -13,14 +13,14 @@ class AcademicPublishingWorkload extends WorkloadModuleBase {
     }
 
     /**
-     * 初始化工作负载模块
+     * Initialize workload module
      */
     async initializeWorkloadModule(workerIndex, totalWorkers, roundIndex, roundArguments, sutAdapter, sutContext) {
         await super.initializeWorkloadModule(workerIndex, totalWorkers, roundIndex, roundArguments, sutAdapter, sutContext);
 
-        console.log(`Worker ${this.workerIndex}: 初始化工作负载模块`);
+        console.log(`Worker ${this.workerIndex}: initializing workload module`);
 
-        // 初始化阶段：存储数据保护策略
+        // Init phase: store data protection policies
         const policyCount = this.roundArguments.policyCount || 5;
         for (let i = 0; i < policyCount; i++) {
             const policyID = `policy_REVIEW_MANUSCRIPT_${this.workerIndex}_${i}`;
@@ -35,7 +35,7 @@ class AcademicPublishingWorkload extends WorkloadModuleBase {
                     'REVIEW',   // phase
                     'MANUSCRIPT', // dataType
                     'ECDH_HKDF', // policyType
-                    `审稿阶段论文数据Level1加密策略_${i}`, // description
+                    `Review-phase paper data Level1 encryption policy_${i}`, // description
                     'User1',    // createdBy
                     '1'         // securityLevel (string, will be converted to int in chaincode)
                 ],
@@ -44,24 +44,24 @@ class AcademicPublishingWorkload extends WorkloadModuleBase {
 
             try {
                 await this.sutAdapter.sendRequests(request);
-                console.log(`Worker ${this.workerIndex}: 已存储策略 ${policyID}`);
+                console.log(`Worker ${this.workerIndex}: stored policy ${policyID}`);
             } catch (error) {
-                console.error(`Worker ${this.workerIndex}: 存储策略失败 ${policyID}:`, error.message);
+                console.error(`Worker ${this.workerIndex}: failed to store policy ${policyID}:`, error.message);
             }
         }
 
-        // 初始化阶段：创建一些加密论文
+        // Init phase: create some encrypted papers
         const paperCount = this.roundArguments.paperCount || 10;
         for (let i = 0; i < paperCount; i++) {
             const paperID = `paper_${this.workerIndex}_${i}_${Date.now()}`;
             this.paperIDs.push(paperID);
             
-            // 创建加密论文JSON（简化版本，实际应该包含完整的EncryptedPaper结构）
+            // Create encrypted paper JSON (simplified; production should include full EncryptedPaper structure)
             const encryptedPaper = {
                 PaperID: paperID,
                 Version: 1,
-                Title: `测试论文标题_${i}`,
-                Abstract: `测试论文摘要_${i}`,
+                Title: `Test paper title_${i}`,
+                Abstract: `Test paper abstract_${i}`,
                 ContentHash: `hash_${paperID}`,
                 AuthorID: `author_${this.workerIndex}`,
                 AuthorIdentity: 'User1@org1.example.com',
@@ -69,12 +69,12 @@ class AcademicPublishingWorkload extends WorkloadModuleBase {
                 FromIdentity: 'User1@org1.example.com',
                 toUserIDs: [`author_${this.workerIndex}`, `reviewer_${this.workerIndex}`],
                 ToIdentities: ['User1@org1.example.com', 'User1@org1.example.com'],
-                l1_content: Buffer.from(`加密内容_${paperID}`).toString('base64'),
+                l1_content: Buffer.from(`encrypted_content_${paperID}`).toString('base64'),
                 l1_encrypted: true,
                 l1_encryption_type: 'ECDH_HKDF',
                 l2_content: {
-                    [`author_${this.workerIndex}`]: Buffer.from(`重加密密钥_author_${paperID}`).toString('base64'),
-                    [`reviewer_${this.workerIndex}`]: Buffer.from(`重加密密钥_reviewer_${paperID}`).toString('base64')
+                    [`author_${this.workerIndex}`]: Buffer.from(`reencryption_key_author_${paperID}`).toString('base64'),
+                    [`reviewer_${this.workerIndex}`]: Buffer.from(`reencryption_key_reviewer_${paperID}`).toString('base64')
                 },
                 l2_encrypted: true,
                 l2_encryption_type: 'PROXY_REENCRYPTION',
@@ -101,17 +101,17 @@ class AcademicPublishingWorkload extends WorkloadModuleBase {
 
             try {
                 await this.sutAdapter.sendRequests(request);
-                console.log(`Worker ${this.workerIndex}: 已存储加密论文 ${paperID}`);
+                console.log(`Worker ${this.workerIndex}: stored encrypted paper ${paperID}`);
             } catch (error) {
-                console.error(`Worker ${this.workerIndex}: 存储加密论文失败 ${paperID}:`, error.message);
+                console.error(`Worker ${this.workerIndex}: failed to store encrypted paper ${paperID}:`, error.message);
             }
         }
 
-        console.log(`Worker ${this.workerIndex}: 初始化完成，已创建 ${policyCount} 个策略和 ${paperCount} 个论文`);
+        console.log(`Worker ${this.workerIndex}: initialization complete, created ${policyCount} policies and ${paperCount} papers`);
     }
 
     /**
-     * 提交事务 - 根据配置执行不同的测试场景
+     * Submit transaction - execute different test scenarios based on configuration
      */
     async submitTransaction() {
         const testType = this.roundArguments.testType || 'mixed';
@@ -119,33 +119,33 @@ class AcademicPublishingWorkload extends WorkloadModuleBase {
 
         switch (testType) {
             case 'storePolicy':
-                // 测试场景1: 存储数据保护策略
+                // Test scenario 1: store data protection policy
                 request = this.createStorePolicyRequest();
                 break;
             
             case 'storePaper':
-                // 测试场景2: 存储加密论文
+                // Test scenario 2: store encrypted paper
                 request = this.createStorePaperRequest();
                 break;
             
             case 'getPaper':
-                // 测试场景3: 获取加密论文
+                // Test scenario 3: get encrypted paper
                 request = this.createGetPaperRequest();
                 break;
             
             case 'getPolicy':
-                // 测试场景4: 获取数据保护策略
+                // Test scenario 4: get data protection policy
                 request = this.createGetPolicyRequest();
                 break;
             
             case 'getReKey':
-                // 测试场景5: 获取重加密密钥
+                // Test scenario 5: get re-encryption key
                 request = this.createGetReKeyRequest();
                 break;
             
             case 'mixed':
             default:
-                // 混合测试场景：随机选择操作类型
+                // Mixed test scenario: randomly select operation type
                 const operations = ['storePaper', 'getPaper', 'getPolicy', 'getReKey'];
                 const randomOp = operations[Math.floor(Math.random() * operations.length)];
                 
@@ -172,7 +172,7 @@ class AcademicPublishingWorkload extends WorkloadModuleBase {
     }
 
     /**
-     * 创建存储数据保护策略的请求
+     * Create request to store a data protection policy
      */
     createStorePolicyRequest() {
         const policyID = `policy_REVIEW_MANUSCRIPT_${this.workerIndex}_${Date.now()}`;
@@ -185,7 +185,7 @@ class AcademicPublishingWorkload extends WorkloadModuleBase {
                 'REVIEW',   // phase
                 'MANUSCRIPT', // dataType
                 'ECDH_HKDF', // policyType
-                `审稿阶段论文数据Level1加密策略_${Date.now()}`, // description
+                `Review-phase paper data Level1 encryption policy_${Date.now()}`, // description
                 'User1',    // createdBy
                 '1'         // securityLevel (string, will be converted to int in chaincode)
             ],
@@ -194,15 +194,15 @@ class AcademicPublishingWorkload extends WorkloadModuleBase {
     }
 
     /**
-     * 创建存储加密论文的请求
+     * Create request to store an encrypted paper
      */
     createStorePaperRequest() {
         const paperID = `paper_${this.workerIndex}_${Date.now()}`;
         const encryptedPaper = {
             PaperID: paperID,
             Version: 1,
-            Title: `测试论文标题_${Date.now()}`,
-            Abstract: `测试论文摘要_${Date.now()}`,
+            Title: `Test paper title_${Date.now()}`,
+            Abstract: `Test paper abstract_${Date.now()}`,
             ContentHash: `hash_${paperID}`,
             AuthorID: `author_${this.workerIndex}`,
             AuthorIdentity: 'User1@org1.example.com',
@@ -210,12 +210,12 @@ class AcademicPublishingWorkload extends WorkloadModuleBase {
             FromIdentity: 'User1@org1.example.com',
             toUserIDs: [`author_${this.workerIndex}`, `reviewer_${this.workerIndex}`],
             ToIdentities: ['User1@org1.example.com', 'User1@org1.example.com'],
-            l1_content: Buffer.from(`加密内容_${paperID}`).toString('base64'),
+            l1_content: Buffer.from(`encrypted_content_${paperID}`).toString('base64'),
             l1_encrypted: true,
             l1_encryption_type: 'ECDH_HKDF',
             l2_content: {
-                [`author_${this.workerIndex}`]: Buffer.from(`重加密密钥_author_${paperID}`).toString('base64'),
-                [`reviewer_${this.workerIndex}`]: Buffer.from(`重加密密钥_reviewer_${paperID}`).toString('base64')
+                [`author_${this.workerIndex}`]: Buffer.from(`reencryption_key_author_${paperID}`).toString('base64'),
+                [`reviewer_${this.workerIndex}`]: Buffer.from(`reencryption_key_reviewer_${paperID}`).toString('base64')
             },
             l2_encrypted: true,
             l2_encryption_type: 'PROXY_REENCRYPTION',
@@ -242,11 +242,11 @@ class AcademicPublishingWorkload extends WorkloadModuleBase {
     }
 
     /**
-     * 创建获取加密论文的请求
+     * Create request to get an encrypted paper
      */
     createGetPaperRequest() {
         if (this.paperIDs.length === 0) {
-            // 如果没有已创建的论文，创建一个新的
+            // If no papers created yet, create a new one
             return this.createStorePaperRequest();
         }
         
@@ -263,7 +263,7 @@ class AcademicPublishingWorkload extends WorkloadModuleBase {
     }
 
     /**
-     * 创建获取数据保护策略的请求
+     * Create request to get a data protection policy
      */
     createGetPolicyRequest() {
         return {
@@ -280,11 +280,11 @@ class AcademicPublishingWorkload extends WorkloadModuleBase {
     }
 
     /**
-     * 创建获取重加密密钥的请求
+     * Create request to get a re-encryption key
      */
     createGetReKeyRequest() {
         if (this.paperIDs.length === 0) {
-            // 如果没有已创建的论文，创建一个新的
+            // If no papers created yet, create a new one
             return this.createStorePaperRequest();
         }
         
@@ -302,15 +302,15 @@ class AcademicPublishingWorkload extends WorkloadModuleBase {
     }
 
     /**
-     * 清理工作负载模块
+     * Clean up workload module
      */
     async cleanupWorkloadModule() {
-        console.log(`Worker ${this.workerIndex}: 清理工作负载模块`);
+        console.log(`Worker ${this.workerIndex}: cleaning up workload module`);
     }
 }
 
 /**
- * 创建工作负载模块实例
+ * Create workload module instance
  */
 function createWorkloadModule() {
     return new AcademicPublishingWorkload();

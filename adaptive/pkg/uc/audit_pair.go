@@ -22,7 +22,7 @@ const (
 	AuditModeSynced AuditMode = "synced"
 )
 
-// AuditPair is π + S(F) wired for CompareRealIdeal.
+// AuditPair is π + S(F) wired for CompareRealIdeal (UD / [3] in the closed loop).
 type AuditPair struct {
 	Mode       AuditMode
 	Protocol   *Protocol
@@ -30,6 +30,8 @@ type AuditPair struct {
 	Simulator  *Simulator
 	CoordPath  string // production rules path ("" = DefaultRuleSet)
 	GoldenPath string // always "" for built-in golden F in golden mode
+	// Ledger receives step-7 UC Discriminator records (optional; Nop if nil).
+	Ledger LedgerAttestor
 }
 
 // NewProductionProtocol builds π with the same AdaptiveCoordinator singleton as
@@ -106,6 +108,28 @@ func (p *AuditPair) Compare(req AdaptiveRequest) (*ConsistencyRecord, error) {
 		return nil, fmt.Errorf("nil audit pair")
 	}
 	return CompareRealIdeal(p.Protocol, p.Simulator, req)
+}
+
+// CompareAndAttest runs Compare then writes the UC Discriminator record on-chain
+// (closed-loop step 7: UD → Hyperledger Fabric). Ledger errors are returned
+// separately so callers can treat attest as best-effort.
+func (p *AuditPair) CompareAndAttest(req AdaptiveRequest) (rec *ConsistencyRecord, ledgerErr error, err error) {
+	rec, err = p.Compare(req)
+	if err != nil || rec == nil {
+		return rec, nil, err
+	}
+	ledger := p.Ledger
+	if ledger == nil {
+		return rec, nil, nil
+	}
+	iapp, dapp := "", ""
+	if req.OnlineStrategy != nil {
+		iapp, dapp = req.OnlineStrategy.IAPP, req.OnlineStrategy.DAPP
+	} else if rec.RealTrace.IAPP != "" {
+		iapp, dapp = rec.RealTrace.IAPP, rec.RealTrace.DAPP
+	}
+	ledgerErr = ledger.RecordDiscriminator(DiscriminatorFromConsistency(rec, iapp, dapp))
+	return rec, ledgerErr, nil
 }
 
 // CompareOnline pins π to the given production IAPP/DAPP then compares to ideal F.

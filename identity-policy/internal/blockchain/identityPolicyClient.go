@@ -16,7 +16,7 @@ import (
 	"google.golang.org/grpc/credentials"
 )
 
-// IdentityPolicyClient 身份策略区块链客户端
+// IdentityPolicyClient identity policy blockchain client
 type IdentityPolicyClient struct {
 	mspID         string
 	cryptoPath    string
@@ -33,9 +33,9 @@ type IdentityPolicyClient struct {
 	network  *client.Network
 }
 
-// NewIdentityPolicyClient 创建身份策略区块链客户端（使用Org1 User身份）
+// NewIdentityPolicyClient creates an identity policy blockchain client (using Org1 User identity)
 func NewIdentityPolicyClient(chaincodeName string) (*IdentityPolicyClient, error) {
-	// 使用Org1 User身份
+	// Use Org1 User identity
 	orgBasePath := "../../../fabric-samples/test-network/organizations/peerOrganizations/org1.example.com"
 	
 	client := &IdentityPolicyClient{
@@ -58,26 +58,26 @@ func NewIdentityPolicyClient(chaincodeName string) (*IdentityPolicyClient, error
 	return client, nil
 }
 
-// initialize 初始化区块链客户端连接
+// initialize initializes the blockchain client connection
 func (c *IdentityPolicyClient) initialize() error {
-	// gRPC连接
+	// gRPC connection
 	clientConnection, err := c.newGrpcConnection()
 	if err != nil {
-		return fmt.Errorf("创建gRPC连接失败: %w", err)
+		return fmt.Errorf("failed to create gRPC connection: %w", err)
 	}
 
-	// 身份和签名
+	// Identity and sign
 	id, err := c.newIdentity()
 	if err != nil {
-		return fmt.Errorf("创建身份失败: %w", err)
+		return fmt.Errorf("failed to create identity: %w", err)
 	}
 
 	sign, err := c.newSign()
 	if err != nil {
-		return fmt.Errorf("创建签名失败: %w", err)
+		return fmt.Errorf("failed to create sign: %w", err)
 	}
 
-	// 创建Gateway
+	// Create Gateway
 	c.gateway, err = client.Connect(
 		id,
 		client.WithSign(sign),
@@ -88,17 +88,17 @@ func (c *IdentityPolicyClient) initialize() error {
 		client.WithCommitStatusTimeout(1*time.Minute),
 	)
 	if err != nil {
-		return fmt.Errorf("创建Gateway失败: %w", err)
+		return fmt.Errorf("failed to create Gateway: %w", err)
 	}
 
-	// 获取网络和合约
+	// Get network and contract
 	c.network = c.gateway.GetNetwork(c.channelName)
 	c.contract = c.network.GetContract(c.chaincodeName)
 
 	return nil
 }
 
-// newGrpcConnection 创建gRPC连接
+// newGrpcConnection creates a gRPC connection
 func (c *IdentityPolicyClient) newGrpcConnection() (*grpc.ClientConn, error) {
 	tlsCert, err := os.ReadFile(c.tlsCertPath)
 	if err != nil {
@@ -117,7 +117,7 @@ func (c *IdentityPolicyClient) newGrpcConnection() (*grpc.ClientConn, error) {
 	return connection, nil
 }
 
-// newIdentity 创建身份
+// newIdentity creates an identity
 func (c *IdentityPolicyClient) newIdentity() (*identity.X509Identity, error) {
 	certPath := path.Join(c.certPath, "cert.pem")
 	certificatePEM, err := os.ReadFile(certPath)
@@ -138,7 +138,7 @@ func (c *IdentityPolicyClient) newIdentity() (*identity.X509Identity, error) {
 	return id, nil
 }
 
-// newSign 创建签名
+// newSign creates a sign
 func (c *IdentityPolicyClient) newSign() (identity.Sign, error) {
 	files, err := os.ReadDir(c.keyPath)
 	if err != nil {
@@ -163,16 +163,16 @@ func (c *IdentityPolicyClient) newSign() (identity.Sign, error) {
 	return sign, nil
 }
 
-// Close 关闭连接
+// Close closes the connection
 func (c *IdentityPolicyClient) Close() {
 	if c.gateway != nil {
 		c.gateway.Close()
 	}
 }
 
-// SaveUserIdentity 保存用户身份信息到链上
+// SaveUserIdentity saves user identity information on-chain
 func (c *IdentityPolicyClient) SaveUserIdentity(userInfo db.UserIdentityInfo) error {
-	// 转换为链码需要的格式（使用大写的 JSON 字段名）
+	// Convert to the format required by chaincode (uppercase JSON field names)
 	chaincodeUserInfo := map[string]interface{}{
 		"Username":        userInfo.Username,
 		"OffChainID":      userInfo.OffChainID,
@@ -183,43 +183,43 @@ func (c *IdentityPolicyClient) SaveUserIdentity(userInfo db.UserIdentityInfo) er
 		"Phase":           userInfo.Phase,
 		"ReviewMode":      userInfo.ReviewMode,
 		"Attributes":      userInfo.Attributes,
-		// CreatedAt 和 UpdatedAt 由链码自动设置
+		// CreatedAt and UpdatedAt are set automatically by chaincode
 	}
 
 	userInfoJSON, err := json.Marshal(chaincodeUserInfo)
 	if err != nil {
-		return fmt.Errorf("序列化用户身份信息失败: %w", err)
+		return fmt.Errorf("failed to serialize user identity information: %w", err)
 	}
 
-	// 调用链码
+	// Invoke chaincode
 	_, err = c.contract.SubmitTransaction("SaveUserIdentity", string(userInfoJSON))
 	if err != nil {
-		// 提供更详细的错误信息
-		return fmt.Errorf("调用SaveUserIdentity链码失败 (OffChainID: %s, Phase: %s, Role: %s): %w", 
+		// Provide more detailed error information
+		return fmt.Errorf("failed to invoke SaveUserIdentity chaincode (OffChainID: %s, Phase: %s, Role: %s): %w", 
 			userInfo.OffChainID, userInfo.Phase, userInfo.Role, err)
 	}
 
 	return nil
 }
 
-// GetUserIdentity 获取用户身份信息
+// GetUserIdentity gets user identity information
 func (c *IdentityPolicyClient) GetUserIdentity(offChainID, phase, reviewMode string) (*db.UserIdentityInfo, error) {
-	// 调用链码
+	// Invoke chaincode
 	result, err := c.contract.EvaluateTransaction("GetUserIdentity", offChainID, phase, reviewMode)
 	if err != nil {
-		return nil, fmt.Errorf("调用GetUserIdentity链码失败: %w", err)
+		return nil, fmt.Errorf("failed to invoke GetUserIdentity chaincode: %w", err)
 	}
 
 	var userInfo db.UserIdentityInfo
 	err = json.Unmarshal(result, &userInfo)
 	if err != nil {
-		return nil, fmt.Errorf("反序列化用户身份信息失败: %w", err)
+		return nil, fmt.Errorf("failed to deserialize user identity information: %w", err)
 	}
 
 	return &userInfo, nil
 }
 
-// SaveIdentityPolicy 保存身份保护策略到链上
+// SaveIdentityPolicy saves an identity protection policy on-chain
 func (c *IdentityPolicyClient) SaveIdentityPolicy(
 	offChainID string,
 	phase types.PublishingPhase,
@@ -228,7 +228,7 @@ func (c *IdentityPolicyClient) SaveIdentityPolicy(
 	requiredVisibility types.IdentityVisibility,
 	description string,
 ) error {
-	// 构建策略对象
+	// Build policy object
 	policy := map[string]interface{}{
 		"OffChainID":        offChainID,
 		"Phase":             string(phase),
@@ -240,41 +240,41 @@ func (c *IdentityPolicyClient) SaveIdentityPolicy(
 
 	policyJSON, err := json.Marshal(policy)
 	if err != nil {
-		return fmt.Errorf("序列化身份策略失败: %w", err)
+		return fmt.Errorf("failed to serialize identity policy: %w", err)
 	}
 
-	// 调用链码
+	// Invoke chaincode
 	_, err = c.contract.SubmitTransaction("SaveIdentityPolicy", string(policyJSON))
 	if err != nil {
-		return fmt.Errorf("调用SaveIdentityPolicy链码失败: %w", err)
+		return fmt.Errorf("failed to invoke SaveIdentityPolicy chaincode: %w", err)
 	}
 
 	return nil
 }
 
-// GetIdentityPolicy 获取身份保护策略
+// GetIdentityPolicy gets an identity protection policy
 func (c *IdentityPolicyClient) GetIdentityPolicy(offChainID, phase, role, reviewMode string) (map[string]interface{}, error) {
-	// 调用链码
+	// Invoke chaincode
 	result, err := c.contract.EvaluateTransaction("GetIdentityPolicy", offChainID, phase, role, reviewMode)
 	if err != nil {
-		return nil, fmt.Errorf("调用GetIdentityPolicy链码失败: %w", err)
+		return nil, fmt.Errorf("failed to invoke GetIdentityPolicy chaincode: %w", err)
 	}
 
 	var policy map[string]interface{}
 	err = json.Unmarshal(result, &policy)
 	if err != nil {
-		return nil, fmt.Errorf("反序列化身份策略失败: %w", err)
+		return nil, fmt.Errorf("failed to deserialize identity policy: %w", err)
 	}
 
 	return policy, nil
 }
 
-// BatchSaveUserIdentities 批量保存用户身份信息
+// BatchSaveUserIdentities batch-saves user identity information
 func (c *IdentityPolicyClient) BatchSaveUserIdentities(userInfos []db.UserIdentityInfo) error {
 	for _, userInfo := range userInfos {
 		err := c.SaveUserIdentity(userInfo)
 		if err != nil {
-			return fmt.Errorf("保存用户身份信息失败 (OffChainID: %s, Phase: %s): %w", userInfo.OffChainID, userInfo.Phase, err)
+			return fmt.Errorf("failed to save user identity information (OffChainID: %s, Phase: %s): %w", userInfo.OffChainID, userInfo.Phase, err)
 		}
 	}
 	return nil

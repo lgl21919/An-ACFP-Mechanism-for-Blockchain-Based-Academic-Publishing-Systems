@@ -7,9 +7,10 @@ Code-accurate reference for packages under `adaptive/`.
 ```
 adaptive/
 ├── config/adaptive_rules.yaml     # declarative IAPP/DAPP rule base
+├── chaincode/
+│   └── uc-verify/                 # Fabric CC: Discriminator + verification status
 ├── cmd/
-│   ├── adaptive_benchmark/        # adaptivity experiments → JSON/CSV/TeX
-│   └── uc_verify/                 # UC effectiveness suite E1–E11
+│   └── adaptive/                  # adaptivity experiments → JSON/CSV
 ├── pkg/
 │   ├── context/                   # Context-Awareness Module
 │   ├── reasoning/                 # Logical Reasoning Engine + coordinator
@@ -130,22 +131,20 @@ This is a **UC correctness / IND-style stub**, not the production ECDH/SSS/PRE/M
 
 ## Commands
 
-### `cmd/uc_verify`
+### UC suite (E1–E11)
 
 ```bash
 cd adaptive
-go run ./cmd/uc_verify -out ./benchmark_output -trials 64 -audit golden
+go test ./pkg/uc
 ```
 
-Flags: `-out`, `-trials`, `-audit golden|synced`.
+Logic lives in `pkg/uc/verify.go` (`RunVerification`); no separate paper-table CLI.
 
-Outputs: `uc_verification_report.json`, `uc_verification_table.tex`, `uc_pillar_snapshot.json`.
-
-### `cmd/adaptive_benchmark`
+### `cmd/adaptive`
 
 ```bash
 cd adaptive
-go run ./cmd/adaptive_benchmark -out ./benchmark_output
+go run ./cmd/adaptive -out ./benchmark_output
 ```
 
 Runs IAPP mode-switch, DAPP level-switch, YAML hot-update, and full rule coverage. See [EXPERIMENTS.md](./EXPERIMENTS.md).

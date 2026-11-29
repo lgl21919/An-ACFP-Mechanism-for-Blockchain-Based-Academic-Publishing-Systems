@@ -1,0 +1,58 @@
+experiment,scenario_id,s,m,r,d,l,state_key,expect_iapp,actual_iapp,before_iapp,after_iapp,expect_dapp,actual_dapp,before_dapp,after_dapp,rule_id,expect_rule,passed,hot_update_ms,chaincode_redeploy,notes
+Experiment 1: Review mode switching (IAPP),E1-01,REVIEW,AUTHOR,DOUBLE_BLIND,*,0,639a3c8b645e2d57,PSEUDONYMOUS,PSEUDONYMOUS,,,,,,,rev_db_author_pseudo,rev_db_author_pseudo,true,0.000,No,"Control s=REVIEW,m=AUTHOR; independent variable r"
+Experiment 1: Review mode switching (IAPP),E1-02,REVIEW,AUTHOR,SINGLE_BLIND,*,0,9d0f7bd4ac23b6fc,REAL_IDENTITY,REAL_IDENTITY,,,,,,,rev_sb_author_real,rev_sb_author_real,true,0.000,No,"Control s=REVIEW,m=AUTHOR; independent variable r"
+Experiment 1: Review mode switching (IAPP),E1-03,REVIEW,AUTHOR,OPEN,*,0,000b928978b451fb,REAL_IDENTITY,REAL_IDENTITY,,,,,,,rev_open_author_real,rev_open_author_real,true,0.000,No,"Control s=REVIEW,m=AUTHOR; independent variable r"
+Experiment 2: Security level switching (DAPP),E2-01,REVIEW,*,DOUBLE_BLIND,FINAL_RECOMMENDATION,1,504d10b58b8e9787,,,,,ECDH_HKDF,ECDH_HKDF,,,rev_final_l1,rev_final_l1,true,0.000,No,"Control s=REVIEW,d=FINAL_RECOMMENDATION; independent variable l"
+Experiment 2: Security level switching (DAPP),E2-02,REVIEW,*,DOUBLE_BLIND,FINAL_RECOMMENDATION,2,f1531b8fb77d6194,,,,,PROXY_REENCRYPTION,PROXY_REENCRYPTION,,,rev_final_l2,rev_final_l2,true,0.000,No,"Control s=REVIEW,d=FINAL_RECOMMENDATION; independent variable l"
+Experiment 2: Security level switching (DAPP),E2-03,REVIEW,*,DOUBLE_BLIND,FINAL_RECOMMENDATION,3,079f92922ec09744,,,,,MPC,MPC,,,rev_final_l3,rev_final_l3,true,0.000,No,"Control s=REVIEW,d=FINAL_RECOMMENDATION; independent variable l"
+Coverage: All IAPP rules,I-01,SUBMISSION,AUTHOR,*,*,*,b92e729a9a43d746,REAL_IDENTITY,REAL_IDENTITY,,,,,,,sub_author_real,sub_author_real,true,0.000,No,
+Coverage: All IAPP rules,I-02,SUBMISSION,EDITOR,*,*,*,f55edd663da65f1c,REAL_IDENTITY,REAL_IDENTITY,,,,,,,sub_editor_real,sub_editor_real,true,0.000,No,
+Coverage: All IAPP rules,I-03,REVIEW,AUTHOR,DOUBLE_BLIND,*,*,8ab7222f9c64d450,PSEUDONYMOUS,PSEUDONYMOUS,,,,,,,rev_db_author_pseudo,rev_db_author_pseudo,true,0.000,No,
+Coverage: All IAPP rules,I-04,REVIEW,REVIEWER,DOUBLE_BLIND,*,*,b737aec4d06e9839,PSEUDONYMOUS,PSEUDONYMOUS,,,,,,,rev_db_reviewer_pseudo,rev_db_reviewer_pseudo,true,0.000,No,
+Coverage: All IAPP rules,I-05,REVIEW,EDITOR,DOUBLE_BLIND,*,*,023864af7ad13943,REAL_IDENTITY,REAL_IDENTITY,,,,,,,rev_db_editor_real,rev_db_editor_real,true,0.000,No,
+Coverage: All IAPP rules,I-06,REVIEW,AUTHOR,SINGLE_BLIND,*,*,1109f03768de5a2f,REAL_IDENTITY,REAL_IDENTITY,,,,,,,rev_sb_author_real,rev_sb_author_real,true,0.000,No,
+Coverage: All IAPP rules,I-07,REVIEW,REVIEWER,SINGLE_BLIND,*,*,1e31248683d42e92,PSEUDONYMOUS,PSEUDONYMOUS,,,,,,,rev_sb_reviewer_pseudo,rev_sb_reviewer_pseudo,true,0.000,No,
+Coverage: All IAPP rules,I-08,REVIEW,EDITOR,SINGLE_BLIND,*,*,51aff62f464c2ed7,REAL_IDENTITY,REAL_IDENTITY,,,,,,,rev_sb_editor_real,rev_sb_editor_real,true,0.000,No,
+Coverage: All IAPP rules,I-09,REVIEW,AUTHOR,OPEN,*,*,81b1044a05047165,REAL_IDENTITY,REAL_IDENTITY,,,,,,,rev_open_author_real,rev_open_author_real,true,0.000,No,
+Coverage: All IAPP rules,I-10,REVIEW,REVIEWER,OPEN,*,*,e2427ecf0db565aa,REAL_IDENTITY,REAL_IDENTITY,,,,,,,rev_open_reviewer_real,rev_open_reviewer_real,true,0.000,No,
+Coverage: All IAPP rules,I-11,REVIEW,EDITOR,OPEN,*,*,c3442a4915ba59cd,REAL_IDENTITY,REAL_IDENTITY,,,,,,,rev_open_editor_real,rev_open_editor_real,true,0.000,No,
+Coverage: All IAPP rules,I-12,PUBLICATION,AUTHOR,*,*,*,bf613a0422e60965,REAL_IDENTITY,REAL_IDENTITY,,,,,,,pub_author_real,pub_author_real,true,0.000,No,
+Coverage: All IAPP rules,I-13,PUBLICATION,REVIEWER,*,*,*,da8fff56ee32af47,REAL_IDENTITY,REAL_IDENTITY,,,,,,,pub_reviewer_real,pub_reviewer_real,true,0.000,No,
+Coverage: All IAPP rules,I-14,PUBLICATION,EDITOR,*,*,*,aaa494a7a99a8812,REAL_IDENTITY,REAL_IDENTITY,,,,,,,pub_editor_real,pub_editor_real,true,0.000,No,
+Coverage: All DAPP rules,D-01,SUBMISSION,*,*,MANUSCRIPT,1,a99cdd1c10e3bdc2,,,,,ECDH_HKDF,ECDH_HKDF,,,sub_manuscript_l1,sub_manuscript_l1,true,0.000,No,
+Coverage: All DAPP rules,D-02,SUBMISSION,*,*,MANUSCRIPT,2,e9f4da1c35de95f9,,,,,SSS,SSS,,,sub_manuscript_l2,sub_manuscript_l2,true,0.000,No,
+Coverage: All DAPP rules,D-03,SUBMISSION,*,*,MESSAGE,1,41e6237e53ff0bde,,,,,ECDH_HKDF,ECDH_HKDF,,,sub_message_l1,sub_message_l1,true,0.000,No,
+Coverage: All DAPP rules,D-04,SUBMISSION,*,*,MESSAGE,2,06f5e1d158312dd8,,,,,PROXY_REENCRYPTION,PROXY_REENCRYPTION,,,sub_message_l2,sub_message_l2,true,0.000,No,
+Coverage: All DAPP rules,D-05,SUBMISSION,*,*,ENCRYPTION_KEY,1,a3ceba8e50a2f7f2,,,,,PROXY_REENCRYPTION,PROXY_REENCRYPTION,,,sub_enckey_l1,sub_enckey_l1,true,0.000,No,
+Coverage: All DAPP rules,D-06,REVIEW,*,DOUBLE_BLIND,MANUSCRIPT,1,084405289173f328,,,,,ECDH_HKDF,ECDH_HKDF,,,rev_manuscript_l1,rev_manuscript_l1,true,0.000,No,
+Coverage: All DAPP rules,D-07,REVIEW,*,DOUBLE_BLIND,MANUSCRIPT,2,283f4436ebf5e704,,,,,SSS,SSS,,,rev_manuscript_l2,rev_manuscript_l2,true,0.000,No,
+Coverage: All DAPP rules,D-08,REVIEW,*,DOUBLE_BLIND,SUPPLEMENTARY_DATA,1,c842ecdb4f0a8dfb,,,,,ECDH_HKDF,ECDH_HKDF,,,rev_supp_l1,rev_supp_l1,true,0.000,No,
+Coverage: All DAPP rules,D-09,REVIEW,*,DOUBLE_BLIND,SUPPLEMENTARY_DATA,2,651d5a1752078390,,,,,PROXY_REENCRYPTION,PROXY_REENCRYPTION,,,rev_supp_l2,rev_supp_l2,true,0.000,No,
+Coverage: All DAPP rules,D-10,REVIEW,*,DOUBLE_BLIND,MESSAGE,1,4a2a9816fb987aea,,,,,ECDH_HKDF,ECDH_HKDF,,,rev_message_l1,rev_message_l1,true,0.000,No,
+Coverage: All DAPP rules,D-11,REVIEW,*,DOUBLE_BLIND,MESSAGE,2,62af88bc03944571,,,,,PROXY_REENCRYPTION,PROXY_REENCRYPTION,,,rev_message_l2,rev_message_l2,true,0.000,No,
+Coverage: All DAPP rules,D-12,REVIEW,*,DOUBLE_BLIND,FINAL_RECOMMENDATION,1,504d10b58b8e9787,,,,,ECDH_HKDF,ECDH_HKDF,,,rev_final_l1,rev_final_l1,true,0.000,No,
+Coverage: All DAPP rules,D-13,REVIEW,*,DOUBLE_BLIND,FINAL_RECOMMENDATION,2,f1531b8fb77d6194,,,,,PROXY_REENCRYPTION,PROXY_REENCRYPTION,,,rev_final_l2,rev_final_l2,true,0.000,No,
+Coverage: All DAPP rules,D-14,REVIEW,*,DOUBLE_BLIND,FINAL_RECOMMENDATION,3,079f92922ec09744,,,,,MPC,MPC,,,rev_final_l3,rev_final_l3,true,0.000,No,
+Coverage: All DAPP rules,D-15,REVIEW,*,DOUBLE_BLIND,ENCRYPTION_KEY,1,fbb804bf66637aa5,,,,,PROXY_REENCRYPTION,PROXY_REENCRYPTION,,,rev_enckey_l1,rev_enckey_l1,true,0.000,No,
+Coverage: All DAPP rules,D-16,PUBLICATION,*,*,MANUSCRIPT,1,33b2ce32fde463a4,,,,,ECDH_HKDF,ECDH_HKDF,,,pub_manuscript_l1,pub_manuscript_l1,true,0.000,No,
+Coverage: All DAPP rules,D-17,PUBLICATION,*,*,MANUSCRIPT,2,7eca72ed0909f982,,,,,SSS,SSS,,,pub_manuscript_l2,pub_manuscript_l2,true,0.000,No,
+Coverage: All DAPP rules,D-18,PUBLICATION,*,*,MESSAGE,0,c3602ccd1d63f9a6,,,,,PUBLIC,PUBLIC,,,pub_message_l0,pub_message_l0,true,0.000,No,
+Coverage: All DAPP rules,D-19,PUBLICATION,*,*,ENCRYPTION_KEY,1,8841da34be0b5d91,,,,,PROXY_REENCRYPTION,PROXY_REENCRYPTION,,,pub_enckey_l1,pub_enckey_l1,true,0.000,No,
+Experiment 3: Rule hot-update (IAPP+DAPP),E3-01,REVIEW,AUTHOR,DOUBLE_BLIND,*,0,639a3c8b645e2d57,ANONYMOUS,ANONYMOUS,PSEUDONYMOUS,ANONYMOUS,,,,,rev_db_author_anonymous_hot,rev_db_author_anonymous_hot,true,11.198,No,IAPP: PSEUDONYMOUS→ANONYMOUS (YAML only)
+Experiment 3: Rule hot-update (IAPP+DAPP),E3-02,REVIEW,*,DOUBLE_BLIND,SUPPLEMENTARY_DATA,2,651d5a1752078390,,,,,MPC,MPC,PROXY_REENCRYPTION,MPC,rev_supp_l2_mpc,rev_supp_l2_mpc,true,11.198,No,DAPP: PRE→MPC (YAML only)
+
+--- Summary Metrics ---
+metric,value
+total_scenarios,41
+passed_scenarios,41
+coverage_total,33
+coverage_passed,33
+coverage_rate,1.0000
+consistency_rate,1.0000
+context_distinguish_rate,1.0000
+exp1_consistency_rate,1.0000
+exp2_consistency_rate,1.0000
+exp3_iapp_changed,true
+exp3_dapp_changed,true
+hot_update_load_ms,11.198
+chaincode_redeploy,No

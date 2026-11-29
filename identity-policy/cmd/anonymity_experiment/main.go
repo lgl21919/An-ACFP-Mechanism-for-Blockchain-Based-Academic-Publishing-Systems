@@ -11,17 +11,17 @@ import (
 )
 
 func main() {
-	fmt.Println("=== 匿名集大小测量实验（Quantifying Anonymity）===")
+	fmt.Println("=== Anonymity Set Size Measurement Experiment (Quantifying Anonymity) ===")
 
 	dbPath, err := resolveDBPath()
 	if err != nil {
-		log.Fatalf("定位数据库失败: %v", err)
+		log.Fatalf("Failed to locate database: %v", err)
 	}
-	fmt.Printf("使用数据库: %s\n", dbPath)
+	fmt.Printf("Using database: %s\n", dbPath)
 
 	_, err = db.InitDB(dbPath)
 	if err != nil {
-		log.Fatalf("初始化数据库失败: %v", err)
+		log.Fatalf("Failed to initialize database: %v", err)
 	}
 	defer db.CloseDB()
 
@@ -30,20 +30,20 @@ func main() {
 
 	report, err := utils.MeasureAnonymitySetSizes(threshold, collapsePseudonyms)
 	if err != nil {
-		log.Fatalf("计算匿名集失败: %v", err)
+		log.Fatalf("Failed to compute anonymity sets: %v", err)
 	}
 
 	if len(report.Scenarios) == 0 {
-		fmt.Println("未发现可用于统计的投稿/审稿阶段用户数据。")
-		fmt.Println("请先运行身份管理流程生成 users 数据，例如：go run ./cmd/identity_manager")
+		fmt.Println("No submission/review-phase user data available for statistics.")
+		fmt.Println("Please run the identity management flow first to generate users data, e.g.: go run ./cmd/identity_manager")
 		return
 	}
 
-	fmt.Printf("\n阈值设置: 匿名集大小 >= %d\n", threshold)
-	fmt.Printf("统计口径: 在匿名/伪名可见场景下，将用户视作不可区分（collapsePseudonyms=%v）\n", collapsePseudonyms)
-	fmt.Println("\n分场景统计结果：")
+	fmt.Printf("\nThreshold: anonymity set size >= %d\n", threshold)
+	fmt.Printf("Metric: treat users as indistinguishable under anonymous/pseudonymous visibility (collapsePseudonyms=%v)\n", collapsePseudonyms)
+	fmt.Println("\nPer-scenario statistics:")
 	fmt.Println("--------------------------------------------------------------------------------")
-	fmt.Println("阶段 | 审稿模式 | 角色 | 样本数 | 等价类数 | 最小匿名集 | 平均匿名集 | 最大匿名集 | 阈值通过率 | 是否整体达标")
+	fmt.Println("Phase | Review mode | Role | Samples | Equiv. classes | Min set | Avg set | Max set | Threshold pass rate | Overall pass")
 	fmt.Println("--------------------------------------------------------------------------------")
 
 	for _, s := range report.Scenarios {
@@ -53,7 +53,7 @@ func main() {
 			tc.MinSetSize, tc.AvgSetSize, tc.MaxSetSize, tc.PassRate, tc.Passed)
 	}
 
-	fmt.Println("\n重点检查（双盲评审-审稿人）：")
+	fmt.Println("\nFocus check (double-blind review - reviewers):")
 	found := false
 	for _, s := range report.Scenarios {
 		phase := strings.ToUpper(strings.TrimSpace(s.Phase))
@@ -62,16 +62,16 @@ func main() {
 		if phase == "REVIEW" && mode == "DOUBLE_BLIND" && role == "REVIEWER" {
 			found = true
 			if s.ThresholdCheck.Passed {
-				fmt.Printf("✓ 达标：最小匿名集=%d >= %d\n", s.ThresholdCheck.MinSetSize, threshold)
+				fmt.Printf("PASS: min anonymity set=%d >= %d\n", s.ThresholdCheck.MinSetSize, threshold)
 			} else {
-				fmt.Printf("✗ 未达标：最小匿名集=%d < %d（可通过扩大候选审稿池提升）\n", s.ThresholdCheck.MinSetSize, threshold)
+				fmt.Printf("FAIL: min anonymity set=%d < %d (can improve by enlarging the candidate reviewer pool)\n", s.ThresholdCheck.MinSetSize, threshold)
 			}
 			break
 		}
 	}
 	if !found {
-		fmt.Println("未检测到双盲审稿人数据。请先准备 REVIEW + DOUBLE_BLIND + REVIEWER 样本。")
-		fmt.Println("调试：当前 REVIEW 场景如下（phase | review_mode | role | population）")
+		fmt.Println("No double-blind reviewer data detected. Prepare REVIEW + DOUBLE_BLIND + REVIEWER samples first.")
+		fmt.Println("Debug: current REVIEW scenarios (phase | review_mode | role | population)")
 		for _, s := range report.Scenarios {
 			phase := strings.ToUpper(strings.TrimSpace(s.Phase))
 			if phase == "REVIEW" {
@@ -84,7 +84,7 @@ func main() {
 func resolveDBPath() (string, error) {
 	wd, err := os.Getwd()
 	if err != nil {
-		return "", fmt.Errorf("获取当前目录失败: %w", err)
+		return "", fmt.Errorf("failed to get current directory: %w", err)
 	}
 
 	candidates := []string{
@@ -104,14 +104,14 @@ func resolveDBPath() (string, error) {
 		}
 	}
 
-	// 如果没有找到已存在数据库，则回退到最常见位置（项目根目录下 cmd/identity_manager）
+	// If no existing database is found, fall back to the most common location (cmd/identity_manager under project root)
 	fallback := candidates[0]
 	absFallback, absErr := filepath.Abs(fallback)
 	if absErr != nil {
-		return "", fmt.Errorf("解析数据库路径失败: %w", absErr)
+		return "", fmt.Errorf("failed to resolve database path: %w", absErr)
 	}
 	if mkErr := os.MkdirAll(filepath.Dir(absFallback), 0755); mkErr != nil {
-		return "", fmt.Errorf("创建数据库目录失败: %w", mkErr)
+		return "", fmt.Errorf("failed to create database directory: %w", mkErr)
 	}
 	return absFallback, nil
 }

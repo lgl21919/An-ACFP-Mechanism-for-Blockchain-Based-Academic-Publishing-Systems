@@ -35,7 +35,7 @@ flowchart LR
 | `pkg/crypto` | Proxy re-encryption primitives / server helpers |
 | `cmd/data_manager` | Off-chain crypto latency & workflow benchmarks |
 | `cmd/paper_manager` | Paper workflow against Fabric + local DB |
-| `cmd/rubric_export` | Attack-surface / confidentiality rubric → LaTeX |
+| `internal/data_policy` | Attack-surface / confidentiality rubric → console/test results |
 | `chaincode/` | README pointer only → canonical chaincode elsewhere |
 | `caliper-workspace/` | Hyperledger Caliper configs and workloads |
 

@@ -9,14 +9,14 @@ import (
     "github.com/hyperledger/fabric-sdk-go/pkg/fabsdk"
 )
 
-// SDKConfig 定义SDK配置结构
+// SDKConfig defines the SDK configuration structure
 type SDKConfig struct {
     ConfigPath string
     OrgName    string
     UserName   string
 }
 
-// InitializeSDK 初始化Fabric SDK（使用默认配置）
+// InitializeSDK initializes the Fabric SDK (using default configuration)
 func InitializeSDK(configPath string) (*fabsdk.FabricSDK, error) {
     sdk, err := fabsdk.New(config.FromFile(configPath))
     if err != nil {
@@ -25,9 +25,9 @@ func InitializeSDK(configPath string) (*fabsdk.FabricSDK, error) {
     return sdk, nil
 }
 
-// InitializeSDKForOrg 为特定组织初始化Fabric SDK，使用该组织的 credentialStore 路径
+// InitializeSDKForOrg initializes the Fabric SDK for a specific organization, using that organization's credentialStore path
 func InitializeSDKForOrg(configPath string, orgName string, usersPath string) (*fabsdk.FabricSDK, error) {
-    // 读取配置文件
+    // Read configuration file
     configBytes, err := os.ReadFile(configPath)
     if err != nil {
         return nil, err
@@ -35,16 +35,16 @@ func InitializeSDKForOrg(configPath string, orgName string, usersPath string) (*
     
     configContent := string(configBytes)
     
-    // 获取绝对路径
+    // Get absolute path
     absUsersPath, err := filepath.Abs(usersPath)
     if err != nil {
         absUsersPath = usersPath
     }
-    // 统一路径分隔符
+    // Normalize path separators
     absUsersPath = filepath.ToSlash(absUsersPath)
     
-    // 替换 credentialStore 路径
-    // 查找并替换 credentialStore 的 path
+    // Replace credentialStore path
+    // Find and replace the path under credentialStore
     lines := strings.Split(configContent, "\n")
     inCredentialStore := false
     inCryptoStore := false
@@ -56,15 +56,15 @@ func InitializeSDKForOrg(configPath string, orgName string, usersPath string) (*
         } else if strings.HasPrefix(trimmed, "cryptoStore:") {
             inCryptoStore = true
         } else if inCredentialStore && strings.HasPrefix(trimmed, "path:") {
-            // 替换 credentialStore 的 path
+            // Replace credentialStore path
             lines[i] = "    path: " + absUsersPath
             inCredentialStore = false
         } else if inCryptoStore && strings.HasPrefix(trimmed, "path:") {
-            // 替换 cryptoStore 的 path
+            // Replace cryptoStore path
             lines[i] = "      path: " + absUsersPath
             inCryptoStore = false
         } else if trimmed == "" || (!strings.HasPrefix(trimmed, " ") && !strings.HasPrefix(trimmed, "\t")) {
-            // 遇到新的顶级键，重置状态
+            // Encountered a new top-level key; reset state
             inCredentialStore = false
             inCryptoStore = false
         }
@@ -72,13 +72,13 @@ func InitializeSDKForOrg(configPath string, orgName string, usersPath string) (*
     
     modifiedConfig := strings.Join(lines, "\n")
     
-    // 将修改后的配置写入临时文件
+    // Write the modified configuration to a temporary file
     tempConfigPath := filepath.Join(os.TempDir(), "fabric-config-"+orgName+".yaml")
     if err := os.WriteFile(tempConfigPath, []byte(modifiedConfig), 0644); err != nil {
         return nil, err
     }
     
-    // 使用临时配置文件初始化 SDK
+    // Initialize SDK with the temporary configuration file
     sdk, err := fabsdk.New(config.FromFile(tempConfigPath))
     if err != nil {
         return nil, err

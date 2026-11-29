@@ -19,32 +19,32 @@ import (
 )
 
 func main() {
-	fmt.Println("=== 数据保护策略上链存储与加密论文测试 ===")
+	fmt.Println("=== Data Protection Policy On-Chain Storage and Encrypted Paper Test ===")
 	fmt.Println()
 
-	// 获取当前工作目录
+	// Get current working directory
 	workDir, err := os.Getwd()
 	if err != nil {
-		log.Fatalf("获取工作目录失败: %v", err)
+		log.Fatalf("Failed to get working directory: %v", err)
 	}
-	fmt.Printf("当前工作目录: %s\n", workDir)
+	fmt.Printf("Current working directory: %s\n", workDir)
 	fmt.Println()
 
-	// 1. 初始化数据库
-	fmt.Println("步骤1: 初始化数据库...")
+	// 1. Initialize database
+	fmt.Println("Step1: Initialize database...")
 	dbPath := filepath.Join(workDir, "academic_publishing.db")
 	_, err = db.InitDB(dbPath)
 	if err != nil {
-		log.Fatalf("初始化数据库失败: %v", err)
+		log.Fatalf("Failed to initialize database: %v", err)
 	}
 	defer db.CloseDB()
-	fmt.Println("✓ 数据库初始化成功")
+	fmt.Println("✓ Database initialized successfully")
 	fmt.Println()
 
-	// 2. 使用fabric-ca用户User1创建区块链客户端
-	fmt.Println("步骤2: 创建区块链客户端（使用User1身份）...")
+	// 2. Create blockchain client using fabric-ca user User1
+	fmt.Println("Step2: Create blockchain client (using User1 identity)...")
 	
-	// 获取基础路径（用于查找组织目录）
+	// Get base path (for locating organization directories)
 	basePaths := []string{
 		"../../test-network/organizations/peerOrganizations",
 		"../../../fabric-samples/test-network/organizations/peerOrganizations",
@@ -62,12 +62,12 @@ func main() {
 	}
 	
 	if basePath == "" {
-		log.Fatalf("未找到Fabric网络组织路径，请确保test-network已部署")
+		log.Fatalf("Fabric network organization path not found; ensure test-network is deployed")
 	}
 	
-	fmt.Printf("使用Fabric基础路径: %s\n", basePath)
+	fmt.Printf("Using Fabric base path: %s\n", basePath)
 	
-	// 获取org1的路径（用于User1）
+	// Get org1 path (for User1)
 	org1Path := filepath.Join(basePath, "org1.example.com")
 	user1Config := blockchain.BlockchainClientConfig{
 		MSPID:         "Org1MSP",
@@ -83,17 +83,17 @@ func main() {
 
 	user1Client, err := blockchain.NewClientWithConfig(user1Config)
 	if err != nil {
-		log.Printf("创建User1客户端失败: %v", err)
-		log.Println("提示: 请确保Fabric网络正在运行，并且路径配置正确")
-		log.Fatalf("错误详情: %v", err)
+		log.Printf("Failed to create User1 client: %v", err)
+		log.Println("Hint: ensure the Fabric network is running and paths are configured correctly")
+		log.Fatalf("Error details: %v", err)
 	}
 	defer user1Client.Close()
 
-	fmt.Println("✓ User1客户端创建成功")
+	fmt.Println("✓ User1 client created successfully")
 	fmt.Println()
 
-	// 3. 存储数据保护策略到区块链（使用User1）
-	fmt.Println("步骤3: 存储数据保护策略到区块链...")
+	// 3. Store data protection policy on blockchain (using User1)
+	fmt.Println("Step3: Store data protection policy on blockchain...")
 	policyID := fmt.Sprintf("policy_%s_%s_%d", "REVIEW", "MANUSCRIPT", 1)
 	err = user1Client.StoreDataProtectionPolicy(
 		policyID,
@@ -101,29 +101,29 @@ func main() {
 		data_policy.DataTypeManuscript,
 		types.DataSecLevel1,
 		"ECDH_HKDF",
-		"审稿阶段论文数据Level1加密策略",
+		"Review-phase paper data Level1 encryption policy",
 		"User1",
 	)
 	if err != nil {
-		log.Printf("⚠ 存储数据保护策略失败: %v", err)
-		log.Println("提示: 这可能是正常的，如果策略已存在或网络未完全启动")
+		log.Printf("⚠ Failed to store data protection policy: %v", err)
+		log.Println("Hint: this may be normal if the policy already exists or the network is not fully started")
 	} else {
-		fmt.Printf("✓ 数据保护策略已存储: %s\n", policyID)
+		fmt.Printf("✓ Data protection policy stored: %s\n", policyID)
 	}
 	fmt.Println()
 
-	// 4. 从数据库获取用户
-	fmt.Println("步骤4: 从数据库获取用户...")
+	// 4. Get users from database
+	fmt.Println("Step4: Get users from database...")
 	authorUser, err := db.GetUserByRole("AUTHOR")
 	if err != nil {
-		// 尝试小写
+		// Try lowercase
 		authorUser, err = db.GetUserByRole("author")
 	}
 	if err != nil {
-		log.Printf("⚠ 获取作者用户失败: %v", err)
-		log.Println("提示: 请确保数据库中已有AUTHOR角色的用户")
-		log.Println("可以使用其他测试程序先创建用户")
-		// 创建示例用户用于测试
+		log.Printf("⚠ Failed to get author user: %v", err)
+		log.Println("Hint: ensure the database already has a user with AUTHOR role")
+		log.Println("You can use other test programs to create users first")
+		// Create sample user for testing
 		authorUser = &db.UserIdentityInfo{
 			Username:        "test_author",
 			OffChainID:      "author_001",
@@ -132,17 +132,17 @@ func main() {
 			Phase:           "REVIEW",
 			Attributes:      make(map[string]string),
 		}
-		fmt.Println("使用示例作者用户进行测试")
+		fmt.Println("Using sample author user for testing")
 	}
-	fmt.Printf("✓ 作者用户: %s (链上身份: %s, 角色: %s)\n", authorUser.Username, authorUser.OnChainIdentity, authorUser.Role)
+	fmt.Printf("✓ Author user: %s (on-chain identity: %s, role: %s)\n", authorUser.Username, authorUser.OnChainIdentity, authorUser.Role)
 
 	editorUser, err := db.GetUserByRole("EDITOR")
 	if err != nil {
-		// 尝试小写
+		// Try lowercase
 		editorUser, err = db.GetUserByRole("editor")
 	}
 	if err != nil {
-		log.Printf("⚠ 获取编辑用户失败: %v", err)
+		log.Printf("⚠ Failed to get editor user: %v", err)
 		editorUser = &db.UserIdentityInfo{
 			Username:        "test_editor",
 			OffChainID:      "editor_001",
@@ -151,17 +151,17 @@ func main() {
 			Phase:           "REVIEW",
 			Attributes:      make(map[string]string),
 		}
-		fmt.Println("使用示例编辑用户进行测试")
+		fmt.Println("Using sample editor user for testing")
 	}
-	fmt.Printf("✓ 编辑用户: %s (链上身份: %s, 角色: %s)\n", editorUser.Username, editorUser.OnChainIdentity, editorUser.Role)
+	fmt.Printf("✓ Editor user: %s (on-chain identity: %s, role: %s)\n", editorUser.Username, editorUser.OnChainIdentity, editorUser.Role)
 
 	reviewerUser, err := db.GetUserByRole("REVIEWER")
 	if err != nil {
-		// 尝试小写
+		// Try lowercase
 		reviewerUser, err = db.GetUserByRole("reviewer")
 	}
 	if err != nil {
-		log.Printf("⚠ 获取审稿用户失败: %v", err)
+		log.Printf("⚠ Failed to get reviewer user: %v", err)
 		reviewerUser = &db.UserIdentityInfo{
 			Username:        "test_reviewer",
 			OffChainID:      "reviewer_001",
@@ -170,15 +170,15 @@ func main() {
 			Phase:           "REVIEW",
 			Attributes:      make(map[string]string),
 		}
-		fmt.Println("使用示例审稿用户进行测试")
+		fmt.Println("Using sample reviewer user for testing")
 	}
-	fmt.Printf("✓ 审稿用户: %s (链上身份: %s, 角色: %s)\n", reviewerUser.Username, reviewerUser.OnChainIdentity, reviewerUser.Role)
+	fmt.Printf("✓ Reviewer user: %s (on-chain identity: %s, role: %s)\n", reviewerUser.Username, reviewerUser.OnChainIdentity, reviewerUser.Role)
 	fmt.Println()
 
-	// 5. 使用编辑角色的链上身份和本地MSP文件创建客户端
-	fmt.Println("步骤5: 使用编辑角色创建区块链客户端...")
+	// 5. Create client using editor role on-chain identity and local MSP files
+	fmt.Println("Step5: Create blockchain client with editor role...")
 	
-	// 根据用户角色获取组织配置
+	// Get organization config based on user role
 	editorOrgConfig := getOrgConfigByRole("EDITOR", basePath)
 	editorConfig := blockchain.BlockchainClientConfig{
 		MSPID:         editorOrgConfig.MSPID,
@@ -194,16 +194,16 @@ func main() {
 
 	editorClient, err := blockchain.NewClientWithConfig(editorConfig)
 	if err != nil {
-		log.Printf("⚠ 创建编辑客户端失败，使用User1客户端: %v", err)
-		editorClient = user1Client // 如果失败，使用User1客户端
-		fmt.Println("使用User1客户端继续执行")
+		log.Printf("⚠ Failed to create editor client, using User1 client: %v", err)
+		editorClient = user1Client // If failed, use User1 client
+		fmt.Println("Continuing with User1 client")
 	} else {
-		fmt.Printf("✓ 编辑客户端创建成功 (使用 %s)\n", editorOrgConfig.MSPID)
+		fmt.Printf("✓ Editor client created successfully (using %s)\n", editorOrgConfig.MSPID)
 	}
 	fmt.Println()
 
-	// 6. 测试用例1：链下获取策略和加密处理
-	fmt.Println("=== 测试用例1: 链下获取策略和加密处理 ===")
+	// 6. Test Case 1: Off-chain policy retrieval and encryption
+	fmt.Println("=== Test Case 1: Off-chain policy retrieval and encryption ===")
 	fmt.Println()
 	
 	testCase1Start := time.Now()
@@ -213,9 +213,9 @@ func main() {
 		duration time.Duration
 	}
 	
-	// 6.1 获取链下保护策略
+	// 6.1 Get off-chain protection policy
 	op1Start := time.Now()
-	fmt.Println("步骤6.1: 获取链下保护策略（审稿阶段、论文类型、安全级别1）...")
+	fmt.Println("Step6.1: Get off-chain protection policy (review phase, paper type, security level 1)...")
 	policyManager := data_policy.NewEnhancedDataPolicyManager()
 	policy, err := policyManager.GetEncryptionPolicyWithLevel(
 		types.PhaseReview,
@@ -224,26 +224,26 @@ func main() {
 	)
 	op1Duration := time.Since(op1Start)
 	if err != nil {
-		log.Fatalf("获取保护策略失败: %v", err)
+		log.Fatalf("Failed to get protection policy: %v", err)
 	}
 	policyType := policy.GetPolicyType()
-	fmt.Printf("✓ 获取到策略类型: %s\n", policyType)
+	fmt.Printf("✓ Retrieved policy type: %s\n", policyType)
 	testCase1Operations = append(testCase1Operations, struct {
 		name     string
 		success  bool
 		duration time.Duration
-	}{"获取链下保护策略", true, op1Duration})
+	}{"Get off-chain protection policy", true, op1Duration})
 	fmt.Println()
 
-	// 6.2 准备论文数据
+	// 6.2 Prepare paper data
 	op2Start := time.Now()
-	fmt.Println("步骤6.2: 准备论文数据...")
-	paperContent := "这是一篇测试论文的内容。This is a test paper content for encryption testing."
+	fmt.Println("Step6.2: Prepare paper data...")
+	paperContent := "This is a test paper content for encryption testing."
 	paperID := fmt.Sprintf("paper_%d", time.Now().Unix())
 	paper := &types.Paper{
 		PaperID:        paperID,
-		Title:          "测试论文标题",
-		Abstract:       "测试论文摘要",
+		Title:          "Test Paper Title",
+		Abstract:       "Test paper abstract",
 		Content:        paperContent,
 		ContentHash:    "test_hash",
 		AuthorID:       authorUser.OffChainID,
@@ -256,8 +256,8 @@ func main() {
 		Metadata:       make(map[string]string),
 	}
 	op2Duration := time.Since(op2Start)
-	fmt.Printf("✓ 论文ID: %s\n", paperID)
-	fmt.Println("【论文原始内容（加密前）】")
+	fmt.Printf("✓ Paper ID: %s\n", paperID)
+	fmt.Println("[Original paper content (before encryption)]")
 	fmt.Println(strings.Repeat("-", 60))
 	fmt.Println(paper.Content)
 	fmt.Println(strings.Repeat("-", 60))
@@ -265,12 +265,12 @@ func main() {
 		name     string
 		success  bool
 		duration time.Duration
-	}{"准备论文数据", true, op2Duration})
+	}{"Prepare paper data", true, op2Duration})
 	fmt.Println()
 
-	// 6.3 使用策略加密论文数据
+	// 6.3 Encrypt paper data using policy
 	op3Start := time.Now()
-	fmt.Println("步骤6.3: 使用策略加密论文数据...")
+	fmt.Println("Step6.3: Encrypt paper data using policy...")
 	participants := []string{authorUser.OffChainID, reviewerUser.OffChainID}
 	encryptedContent, metadata, err := policyManager.EncryptDataWithLevel(
 		[]byte(paper.Content),
@@ -281,82 +281,82 @@ func main() {
 	)
 	op3Duration := time.Since(op3Start)
 	if err != nil {
-		log.Fatalf("加密论文数据失败: %v", err)
+		log.Fatalf("Failed to encrypt paper data: %v", err)
 	}
-	fmt.Printf("✓ 论文数据加密成功，密文长度: %d 字节\n", len(encryptedContent))
+	fmt.Printf("✓ Paper data encrypted successfully, ciphertext length: %d bytes\n", len(encryptedContent))
 	testCase1Operations = append(testCase1Operations, struct {
 		name     string
 		success  bool
 		duration time.Duration
-	}{"使用策略加密论文数据", true, op3Duration})
+	}{"Encrypt paper data using policy", true, op3Duration})
 	fmt.Println()
 
-	// 6.4 生成AES对称密钥并使用PRE加密（用于Level2）
+	// 6.4 Generate AES symmetric key and encrypt with PRE (for Level2)
 	op4Start := time.Now()
-	fmt.Println("步骤6.4: 生成AES对称密钥并使用PRE重加密...")
+	fmt.Println("Step6.4: Generate AES symmetric key and re-encrypt with PRE...")
 	
-	// 生成一个新的AES密钥（用于PRE加密）
+	// Generate a new AES key (for PRE encryption)
 	aesKey := make([]byte, 32)
 	if _, err := io.ReadFull(rand.Reader, aesKey); err != nil {
-		log.Fatalf("生成AES密钥失败: %v", err)
+		log.Fatalf("Failed to generate AES key: %v", err)
 	}
 	
-	// 使用PRE策略为每个接收用户生成重加密密钥并加密AES密钥
+	// Use PRE policy to generate re-encryption keys for each recipient and encrypt AES key
 	prePolicy := data_policy.NewProxyReEncryptionPolicy()
 	reEncKeys := make(map[string][]byte)
 	
-	// 为作者生成重加密密钥并加密AES密钥
+	// Generate re-encryption key for author and encrypt AES key
 	editorPREKey, err := prePolicy.GenerateReEncryptionKey(editorUser.OffChainID, authorUser.OffChainID, 24*time.Hour)
 	if err == nil {
-		// 序列化重加密密钥
+		// Serialize re-encryption key
 		reEncKeyBytes, _ := json.Marshal(editorPREKey)
-		// 使用PRE加密AES密钥（简化：直接存储重加密密钥和加密后的AES密钥）
+		// Encrypt AES key with PRE (simplified: store re-encryption key and encrypted AES key together)
 		encryptedAESKey, _, err := prePolicy.Encrypt(aesKey, []string{authorUser.OffChainID})
 		if err == nil {
-			// 将重加密密钥和加密的AES密钥组合
+			// Combine re-encryption key and encrypted AES key
 			combined := append(reEncKeyBytes, encryptedAESKey...)
 			reEncKeys[authorUser.OffChainID] = combined
-			fmt.Printf("✓ 为作者生成重加密密钥并加密AES密钥\n")
+			fmt.Printf("✓ Generate re-encryption key for author and encrypt AES key\n")
 		} else {
-			log.Printf("⚠ 为作者加密AES密钥失败: %v", err)
+			log.Printf("⚠ Failed to encrypt AES key for author: %v", err)
 		}
 	} else {
-		log.Printf("⚠ 为作者生成重加密密钥失败: %v", err)
+		log.Printf("⚠ Failed to generate re-encryption key for author: %v", err)
 	}
 	
-	// 为审稿人生成重加密密钥并加密AES密钥
+	// Generate re-encryption key for reviewer and encrypt AES key
 	reviewerPREKey, err := prePolicy.GenerateReEncryptionKey(editorUser.OffChainID, reviewerUser.OffChainID, 24*time.Hour)
 	if err == nil {
-		// 序列化重加密密钥
+		// Serialize re-encryption key
 		reEncKeyBytes, _ := json.Marshal(reviewerPREKey)
-		// 使用PRE加密AES密钥
+		// Encrypt AES key with PRE
 		encryptedAESKey, _, err := prePolicy.Encrypt(aesKey, []string{reviewerUser.OffChainID})
 		if err == nil {
-			// 将重加密密钥和加密的AES密钥组合
+			// Combine re-encryption key and encrypted AES key
 			combined := append(reEncKeyBytes, encryptedAESKey...)
 			reEncKeys[reviewerUser.OffChainID] = combined
-			fmt.Printf("✓ 为审稿人生成重加密密钥并加密AES密钥\n")
+			fmt.Printf("✓ Generate re-encryption key for reviewer and encrypt AES key\n")
 		} else {
-			log.Printf("⚠ 为审稿人加密AES密钥失败: %v", err)
+			log.Printf("⚠ Failed to encrypt AES key for reviewer: %v", err)
 		}
 	} else {
-		log.Printf("⚠ 为审稿人生成重加密密钥失败: %v", err)
+		log.Printf("⚠ Failed to generate re-encryption key for reviewer: %v", err)
 	}
 	op4Duration := time.Since(op4Start)
 	testCase1Operations = append(testCase1Operations, struct {
 		name     string
 		success  bool
 		duration time.Duration
-	}{"生成AES对称密钥并使用PRE重加密", true, op4Duration})
+	}{"Generate AES symmetric key and re-encrypt with PRE", true, op4Duration})
 	fmt.Println()
 	
-	// 测试用例1完成，生成性能测试报告
+	// Test Case 1 complete, generate performance report
 	testCase1Duration := time.Since(testCase1Start)
-	printTestCaseReport("测试用例1: 链下获取策略和加密处理", testCase1Operations, testCase1Duration)
+	printTestCaseReport("Test Case 1: Off-chain policy retrieval and encryption", testCase1Operations, testCase1Duration)
 	fmt.Println()
 
-	// 10. 创建加密论文结构体
-	fmt.Println("步骤10: 创建加密论文结构体...")
+	// 10. Create encrypted paper structure
+	fmt.Println("Step10: Create encrypted paper structure...")
 	encryptedPaper := &types.EncryptedPaper{
 		PaperID:         paper.PaperID,
 		Version:         paper.Version,
@@ -369,10 +369,10 @@ func main() {
 		FromIdentity:    editorUser.OnChainIdentity,
 		ToUserIDs:       []string{authorUser.OffChainID, reviewerUser.OffChainID},
 		ToIdentities:    []string{authorUser.OnChainIdentity, reviewerUser.OnChainIdentity},
-		L1Content:       encryptedContent, // Level1: ECDH加密的论文内容
+		L1Content:       encryptedContent, // Level1: ECDH-encrypted paper content
 		L1Encrypted:     true,
 		L1EncryptionType: policyType,
-		L2Content:        reEncKeys, // Level2: 每个用户对应的PRE重加密密钥
+		L2Content:        reEncKeys, // Level2: PRE re-encryption keys per user
 		L2Encrypted:     true,
 		L2EncryptionType: "PROXY_REENCRYPTION",
 		DataType:        types.DataTypeManuscript,
@@ -384,11 +384,11 @@ func main() {
 		Metadata:        metadata,
 		AccessControl:   make(map[string]string),
 	}
-	fmt.Println("✓ 加密论文结构体创建成功")
+	fmt.Println("✓ Encrypted paper structure created successfully")
 	fmt.Println()
 
-	// 11. 测试用例2：论文上链
-	fmt.Println("=== 测试用例2: 论文上链 ===")
+	// 11. Test Case 2: Paper on-chain
+	fmt.Println("=== Test Case 2: Paper on-chain ===")
 	fmt.Println()
 	testCase2Start := time.Now()
 	var testCase2Operations []struct {
@@ -398,34 +398,34 @@ func main() {
 	}
 	
 	op1Start = time.Now()
-	fmt.Println("步骤11: 上传加密论文数据到链上...")
+	fmt.Println("Step11: Upload encrypted paper data on-chain...")
 	uploadErr := editorClient.StoreEncryptedPaper(encryptedPaper)
 	op1Duration = time.Since(op1Start)
 	if uploadErr != nil {
-		log.Printf("⚠ 上传加密论文失败: %v", uploadErr)
-		log.Println("提示: 请确保Fabric网络正在运行，chaincode已部署")
+		log.Printf("⚠ Failed to upload encrypted paper: %v", uploadErr)
+		log.Println("Hint: ensure Fabric network is running and chaincode is deployed")
 		testCase2Operations = append(testCase2Operations, struct {
 			name     string
 			success  bool
 			duration time.Duration
-		}{"上传加密论文数据到链上", false, op1Duration})
+		}{"Upload encrypted paper data on-chain", false, op1Duration})
 	} else {
-		fmt.Println("✓ 加密论文已上传到链上（Level1 context）")
-		fmt.Println("✓ 重加密密钥已上传到链上（Level2 context）")
+		fmt.Println("✓ Encrypted paper uploaded on-chain (Level1 context)")
+		fmt.Println("✓ Re-encryption keys uploaded on-chain (Level2 context)")
 		testCase2Operations = append(testCase2Operations, struct {
 			name     string
 			success  bool
 			duration time.Duration
-		}{"上传加密论文数据到链上", true, op1Duration})
+		}{"Upload encrypted paper data on-chain", true, op1Duration})
 	}
 	
-	// 测试用例2完成，生成性能测试报告
+	// Test Case 2 complete, generate performance report
 	testCase2Duration := time.Since(testCase2Start)
-	printTestCaseReport("测试用例2: 论文上链", testCase2Operations, testCase2Duration)
+	printTestCaseReport("Test Case 2: Paper on-chain", testCase2Operations, testCase2Duration)
 	fmt.Println()
 
-	// 12. 测试用例3：论文链上获取
-	fmt.Println("=== 测试用例3: 论文链上获取 ===")
+	// 12. Test Case 3: Paper retrieval from chain
+	fmt.Println("=== Test Case 3: Paper retrieval from chain ===")
 	fmt.Println()
 	testCase3Start := time.Now()
 	var testCase3Operations []struct {
@@ -435,57 +435,57 @@ func main() {
 	}
 	
 	op1Start = time.Now()
-	fmt.Println("步骤12: 从链上读取加密论文...")
+	fmt.Println("Step12: Read encrypted paper from chain...")
 	var retrievedPaper *types.EncryptedPaper
 	var retrieveErr error
 	retrievedPaper, retrieveErr = editorClient.GetEncryptedPaper(paperID)
 	op1Duration = time.Since(op1Start)
 	if retrieveErr != nil {
-		log.Printf("⚠ 读取加密论文失败: %v", retrieveErr)
-		log.Println("提示: 如果上一步上传失败，这一步也会失败")
+		log.Printf("⚠ Failed to read encrypted paper: %v", retrieveErr)
+		log.Println("Hint: if the previous upload failed, this step will also fail")
 		testCase3Operations = append(testCase3Operations, struct {
 			name     string
 			success  bool
 			duration time.Duration
-		}{"从链上读取加密论文", false, op1Duration})
+		}{"Read encrypted paper from chain", false, op1Duration})
 	} else {
-		fmt.Printf("✓ 成功读取加密论文: %s\n", retrievedPaper.PaperID)
-		fmt.Printf("  - 接收用户数量: %d\n", len(retrievedPaper.ToUserIDs))
-		fmt.Printf("  - Level2重加密密钥数量: %d\n", len(retrievedPaper.L2Content))
+		fmt.Printf("✓ Successfully read encrypted paper: %s\n", retrievedPaper.PaperID)
+		fmt.Printf("  - Recipient user count: %d\n", len(retrievedPaper.ToUserIDs))
+		fmt.Printf("  - Level2 re-encryption key count: %d\n", len(retrievedPaper.L2Content))
 		for userID := range retrievedPaper.L2Content {
-			fmt.Printf("    - 用户 %s 的重加密密钥已存储\n", userID)
+			fmt.Printf("    - Re-encryption key for user %s stored\n", userID)
 		}
 		testCase3Operations = append(testCase3Operations, struct {
 			name     string
 			success  bool
 			duration time.Duration
-		}{"从链上读取加密论文", true, op1Duration})
+		}{"Read encrypted paper from chain", true, op1Duration})
 	}
 	
-	// 测试用例3完成，生成性能测试报告
+	// Test Case 3 complete, generate performance report
 	testCase3Duration := time.Since(testCase3Start)
-	printTestCaseReport("测试用例3: 论文链上获取", testCase3Operations, testCase3Duration)
+	printTestCaseReport("Test Case 3: Paper retrieval from chain", testCase3Operations, testCase3Duration)
 	fmt.Println()
 
-	// 13. 验证：读取特定用户的重加密密钥
-	fmt.Println("步骤13: 验证 - 读取特定用户的重加密密钥...")
+	// 13. Verify: read re-encryption key for a specific user
+	fmt.Println("Step13: Verify - read re-encryption key for a specific user...")
 	authorReKey, err := editorClient.GetReEncryptionKey(paperID, authorUser.OffChainID)
 	if err != nil {
-		log.Printf("⚠ 读取作者重加密密钥失败: %v", err)
+		log.Printf("⚠ Failed to read author re-encryption key: %v", err)
 	} else {
-		fmt.Printf("✓ 成功读取作者重加密密钥，长度: %d 字节\n", len(authorReKey))
+		fmt.Printf("✓ Successfully read author re-encryption key, length: %d bytes\n", len(authorReKey))
 	}
 	
 	reviewerReKey, err := editorClient.GetReEncryptionKey(paperID, reviewerUser.OffChainID)
 	if err != nil {
-		log.Printf("⚠ 读取审稿人重加密密钥失败: %v", err)
+		log.Printf("⚠ Failed to read reviewer re-encryption key: %v", err)
 	} else {
-		fmt.Printf("✓ 成功读取审稿人重加密密钥，长度: %d 字节\n", len(reviewerReKey))
+		fmt.Printf("✓ Successfully read reviewer re-encryption key, length: %d bytes\n", len(reviewerReKey))
 	}
 	fmt.Println()
 
-	// 14. 测试用例4：论文链下解密
-	fmt.Println("=== 测试用例4: 论文链下解密 ===")
+	// 14. Test Case 4: Off-chain paper decryption
+	fmt.Println("=== Test Case 4: Off-chain paper decryption ===")
 	fmt.Println()
 	testCase4Start := time.Now()
 	var testCase4Operations []struct {
@@ -495,66 +495,66 @@ func main() {
 	}
 	
 	op1Start = time.Now()
-	fmt.Println("步骤14: 解密从链上获取的加密论文...")
+	fmt.Println("Step14: Decrypt encrypted paper retrieved from chain...")
 	if retrievedPaper != nil {
-		// 使用策略管理器解密论文
+		// Decrypt paper using policy manager
 		decryptedContent, err := policyManager.DecryptDataWithLevel(
 			retrievedPaper.L1Content,
 			retrievedPaper.Metadata,
 			types.PhaseReview,
 			data_policy.DataTypeManuscript,
-			authorUser.OffChainID, // 使用作者身份解密
+			authorUser.OffChainID, // Decrypt using author identity
 			types.DataSecLevel1,
 		)
 		op1Duration = time.Since(op1Start)
 		if err != nil {
-			log.Printf("⚠ 解密论文失败: %v", err)
+			log.Printf("⚠ Failed to decrypt paper: %v", err)
 			testCase4Operations = append(testCase4Operations, struct {
 				name     string
 				success  bool
 				duration time.Duration
-			}{"解密从链上获取的加密论文", false, op1Duration})
+			}{"Decrypt encrypted paper retrieved from chain", false, op1Duration})
 		} else {
-			fmt.Println("✓ 论文解密成功")
-			fmt.Println("【论文解密后内容】")
+			fmt.Println("✓ Paper decrypted successfully")
+			fmt.Println("[Decrypted paper content]")
 			fmt.Println(strings.Repeat("-", 60))
 			fmt.Println(string(decryptedContent))
 			fmt.Println(strings.Repeat("-", 60))
 			
-			// 验证解密后的内容是否与原始内容一致
+			// Verify decrypted content matches original
 			verifySuccess := string(decryptedContent) == paperContent
 			if verifySuccess {
-				fmt.Println("✓ 解密内容与原始内容一致，验证通过")
+				fmt.Println("✓ Decrypted content matches original; verification passed")
 			} else {
-				fmt.Println("⚠ 警告：解密内容与原始内容不一致")
+				fmt.Println("⚠ Warning: decrypted content does not match original")
 			}
 			testCase4Operations = append(testCase4Operations, struct {
 				name     string
 				success  bool
 				duration time.Duration
-			}{"解密从链上获取的加密论文", verifySuccess, op1Duration})
+			}{"Decrypt encrypted paper retrieved from chain", verifySuccess, op1Duration})
 		}
 	} else {
 		op1Duration = time.Since(op1Start)
-		log.Println("⚠ 无法解密：未成功从链上获取加密论文")
+		log.Println("⚠ Unable to decrypt: failed to retrieve encrypted paper from chain")
 		testCase4Operations = append(testCase4Operations, struct {
 			name     string
 			success  bool
 			duration time.Duration
-		}{"解密从链上获取的加密论文", false, op1Duration})
+		}{"Decrypt encrypted paper retrieved from chain", false, op1Duration})
 	}
 	
-	// 测试用例4完成，生成性能测试报告
+	// Test Case 4 complete, generate performance report
 	testCase4Duration := time.Since(testCase4Start)
-	printTestCaseReport("测试用例4: 论文链下解密", testCase4Operations, testCase4Duration)
+	printTestCaseReport("Test Case 4: Off-chain paper decryption", testCase4Operations, testCase4Duration)
 	fmt.Println()
 
-	// 打印总体测试结果统计（性能测试报告格式）
+	// Print overall test result statistics (Performance Test Report format)
 	fmt.Println()
-	fmt.Println("【数据保护策略上链存储与加密论文测试】性能测试报告")
+	fmt.Println("[Data Protection Policy On-Chain Storage and Encrypted Paper Test]Performance Test Report")
 	fmt.Println(strings.Repeat("=", 60))
 	
-	// 统计所有测试用例的结果
+	// Aggregate results of all test cases
 	allTestCases := []struct {
 		name      string
 		success   bool
@@ -565,10 +565,10 @@ func main() {
 			duration time.Duration
 		}
 	}{
-		{"测试用例1: 链下获取策略和加密处理", true, testCase1Duration, testCase1Operations},
-		{"测试用例2: 论文上链", uploadErr == nil, testCase2Duration, testCase2Operations},
-		{"测试用例3: 论文链上获取", retrieveErr == nil && retrievedPaper != nil, testCase3Duration, testCase3Operations},
-		{"测试用例4: 论文链下解密", func() bool {
+		{"Test Case 1: Off-chain policy retrieval and encryption", true, testCase1Duration, testCase1Operations},
+		{"Test Case 2: Paper on-chain", uploadErr == nil, testCase2Duration, testCase2Operations},
+		{"Test Case 3: Paper retrieval from chain", retrieveErr == nil && retrievedPaper != nil, testCase3Duration, testCase3Operations},
+		{"Test Case 4: Off-chain paper decryption", func() bool {
 			if retrievedPaper != nil {
 				decrypted, err := policyManager.DecryptDataWithLevel(
 					retrievedPaper.L1Content,
@@ -584,7 +584,7 @@ func main() {
 		}(), testCase4Duration, testCase4Operations},
 	}
 	
-	// 计算总体统计信息
+	// Compute overall statistics
 	totalTests := len(allTestCases)
 	successCount := 0
 	var totalDuration time.Duration
@@ -615,46 +615,46 @@ func main() {
 	failCount := totalTests - successCount
 	successRate := float64(successCount) / float64(totalTests) * 100
 	
-	// 计算平均耗时
+	// Compute average Duration
 	var avgDuration time.Duration
 	if hasDuration {
 		avgDuration = totalDuration / time.Duration(totalTests)
 	}
 	
-	// 输出总体统计信息
-	fmt.Printf("总操作次数:   %d\n", totalTests)
-	fmt.Printf("成功次数:     %d\n", successCount)
-	fmt.Printf("失败次数:     %d\n", failCount)
-	fmt.Printf("成功率:       %.2f%%\n", successRate)
+	// Output overall statistics
+	fmt.Printf("total operation count:   %d\n", totalTests)
+	fmt.Printf("success count:     %d\n", successCount)
+	fmt.Printf("failure count:     %d\n", failCount)
+	fmt.Printf("Success rate:       %.2f%%\n", successRate)
 	fmt.Println()
 	
 	if hasDuration {
-		fmt.Println("响应时间统计:")
-		fmt.Printf("  总耗时:     %s\n", formatDuration(totalDuration))
-		fmt.Printf("  平均耗时:   %s\n", formatDuration(avgDuration))
-		fmt.Printf("  最小耗时:   %s\n", formatDuration(minDuration))
-		fmt.Printf("  最大耗时:   %s\n", formatDuration(maxDuration))
+		fmt.Println("Response time statistics:")
+		fmt.Printf("  total duration:     %s\n", formatDuration(totalDuration))
+		fmt.Printf("  Average duration:   %s\n", formatDuration(avgDuration))
+		fmt.Printf("  min duration:   %s\n", formatDuration(minDuration))
+		fmt.Printf("  max duration:   %s\n", formatDuration(maxDuration))
 		fmt.Println()
-		fmt.Printf("总经过时间:   %s\n", formatDuration(totalDuration))
+		fmt.Printf("Total elapsed time:   %s\n", formatDuration(totalDuration))
 	} else {
-		fmt.Println("响应时间统计:")
-		fmt.Println("  (未记录响应时间)")
+		fmt.Println("Response time statistics:")
+		fmt.Println("  (no response times recorded)")
 		fmt.Println()
 	}
 	
 	fmt.Println(strings.Repeat("=", 60))
 	fmt.Println()
 
-	fmt.Println("=== 测试完成 ===")
+	fmt.Println("=== Tests complete ===")
 	fmt.Println()
-	fmt.Println("提示: 如果某些步骤失败，请检查:")
-	fmt.Println("  - Fabric网络是否正在运行")
-	fmt.Println("  - Chaincode是否已部署")
-	fmt.Println("  - 数据库是否包含必要的用户数据")
-	fmt.Println("  - 路径配置是否正确")
+	fmt.Println("Hint: if some steps FAIL, check:")
+	fmt.Println("  - Whether the Fabric network is running")
+	fmt.Println("  - Whether chaincode is deployed")
+	fmt.Println("  - Whether the database contains required user data")
+	fmt.Println("  - Whether path configuration is correct")
 }
 
-// OrgConfig 组织配置结构体
+// OrgConfig organization config struct
 type OrgConfig struct {
 	MSPID        string
 	CryptoPath   string
@@ -663,8 +663,8 @@ type OrgConfig struct {
 	GatewayPeer  string
 }
 
-// getOrgConfigByRole 根据用户角色获取对应的组织配置
-// 作者角色 -> org1, 编辑角色 -> org2, 审稿人角色 -> org3
+// getOrgConfigByRole get organization config by user role
+// Author role -> org1, editor role -> org2, reviewer role -> org3
 func getOrgConfigByRole(role string, basePath string) OrgConfig {
 	var orgNum string
 	var mspID string
@@ -688,7 +688,7 @@ func getOrgConfigByRole(role string, basePath string) OrgConfig {
 		peerPort = "11051"
 		gatewayPeer = "peer0.org3.example.com"
 	default:
-		// 默认使用org1
+		// Default to org1
 		orgNum = "org1"
 		mspID = "Org1MSP"
 		peerPort = "7051"
@@ -707,7 +707,7 @@ func getOrgConfigByRole(role string, basePath string) OrgConfig {
 	}
 }
 
-// formatDuration 格式化时间持续时间为易读的字符串
+// formatDuration format duration as a human-readable string
 func formatDuration(d time.Duration) string {
 	if d < time.Microsecond {
 		return fmt.Sprintf("%.3fns", float64(d.Nanoseconds()))
@@ -718,17 +718,17 @@ func formatDuration(d time.Duration) string {
 	}
 }
 
-// printTestCaseReport 打印单个测试用例的性能测试报告
+// printTestCaseReport print Performance Test Report for a single test case
 func printTestCaseReport(testCaseName string, operations []struct {
 	name     string
 	success  bool
 	duration time.Duration
 }, totalDuration time.Duration) {
 	fmt.Println()
-	fmt.Printf("【%s】性能测试报告\n", testCaseName)
+	fmt.Printf("[%s]Performance Test Report\n", testCaseName)
 	fmt.Println(strings.Repeat("=", 60))
 	
-	// 计算统计信息
+	// Compute statistics
 	totalOps := len(operations)
 	successCount := 0
 	var totalOpDuration time.Duration
@@ -759,32 +759,32 @@ func printTestCaseReport(testCaseName string, operations []struct {
 	failCount := totalOps - successCount
 	successRate := float64(successCount) / float64(totalOps) * 100
 	
-	// 计算平均耗时
+	// Compute average Duration
 	var avgDuration time.Duration
 	if hasDuration {
 		avgDuration = totalOpDuration / time.Duration(totalOps)
 	}
 	
-	// 输出统计信息
-	fmt.Printf("总操作次数:   %d\n", totalOps)
-	fmt.Printf("成功次数:     %d\n", successCount)
-	fmt.Printf("失败次数:     %d\n", failCount)
-	fmt.Printf("成功率:       %.2f%%\n", successRate)
+	// Output statistics
+	fmt.Printf("total operation count:   %d\n", totalOps)
+	fmt.Printf("success count:     %d\n", successCount)
+	fmt.Printf("failure count:     %d\n", failCount)
+	fmt.Printf("Success rate:       %.2f%%\n", successRate)
 	fmt.Println()
 	
 	if hasDuration {
-		fmt.Println("响应时间统计:")
-		fmt.Printf("  总耗时:     %s\n", formatDuration(totalOpDuration))
-		fmt.Printf("  平均耗时:   %s\n", formatDuration(avgDuration))
-		fmt.Printf("  最小耗时:   %s\n", formatDuration(minDuration))
-		fmt.Printf("  最大耗时:   %s\n", formatDuration(maxDuration))
+		fmt.Println("Response time statistics:")
+		fmt.Printf("  total duration:     %s\n", formatDuration(totalOpDuration))
+		fmt.Printf("  Average duration:   %s\n", formatDuration(avgDuration))
+		fmt.Printf("  min duration:   %s\n", formatDuration(minDuration))
+		fmt.Printf("  max duration:   %s\n", formatDuration(maxDuration))
 		fmt.Println()
-		fmt.Printf("总经过时间:   %s\n", formatDuration(totalDuration))
+		fmt.Printf("Total elapsed time:   %s\n", formatDuration(totalDuration))
 	} else {
-		fmt.Println("响应时间统计:")
-		fmt.Println("  (未记录响应时间)")
+		fmt.Println("Response time statistics:")
+		fmt.Println("  (no response times recorded)")
 		fmt.Println()
-		fmt.Printf("总经过时间:   %s\n", formatDuration(totalDuration))
+		fmt.Printf("Total elapsed time:   %s\n", formatDuration(totalDuration))
 	}
 	
 	fmt.Println(strings.Repeat("=", 60))

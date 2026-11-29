@@ -6,39 +6,40 @@ import (
     "time"
 )
 
-// 简化的用户注册测试（不依赖Fabric SDK）
+
+// Simplified user registration test (does not depend on Fabric SDK)
 func main() {
-    fmt.Println("=== 简化用户注册测试 ===")
+    fmt.Println("=== Simplified User Registration Test ===")
 
-    // 1. 初始化身份管理器
+    // 1. Initialize identity manager
     identityManager := NewEnhancedIdentityPolicyManager()
-    fmt.Println("✓ 身份管理器初始化成功")
+    fmt.Println("✓ Identity manager initialized successfully")
 
-    // 2. 创建模拟用户
+    // 2. Create mock user
     testUser := &User{
         UserID:      "testuser001",
-        Name:        "张三",
+        Name:        "Zhang San",
         Email:       "zhangsan@university.edu.cn",
-        Institution: "清华大学",
+        Institution: "Tsinghua University",
         Role:        RoleAuthor,
         Attributes: map[string]string{
-            "department": "计算机科学与技术系",
-            "position":   "博士研究生",
+            "department": "Department of Computer Science and Technology",
+            "position":   "PhD candidate",
         },
         CreatedAt: time.Now().Format(time.RFC3339),
     }
 
-    // 3. 在身份管理器中注册用户
+    // 3. Register user in the identity manager
     userMapping, err := identityManager.RegisterUser(testUser.UserID, testUser.Attributes)
     if err != nil {
-        log.Fatalf("身份管理器注册失败: %v", err)
+        log.Fatalf("Identity manager registration failed: %v", err)
     }
-    fmt.Printf("✓ 用户身份映射创建成功:\n")
-    fmt.Printf("  - 链下用户ID: %s\n", userMapping.OffChainUserID)
-    fmt.Printf("  - 链上身份: %s\n", userMapping.OnChainIdentity)
-    fmt.Printf("  - 伪名基础: %s\n", userMapping.PseudonymBase)
+    fmt.Printf("✓ User identity mapping created successfully:\n")
+    fmt.Printf("  - Off-chain user ID: %s\n", userMapping.OffChainUserID)
+    fmt.Printf("  - On-chain identity: %s\n", userMapping.OnChainIdentity)
+    fmt.Printf("  - Pseudonym base: %s\n", userMapping.PseudonymBase)
 
-    // 4. 测试不同阶段的身份生成
+    // 4. Test phase-specific identity generation
     phases := []PublishingPhase{PhaseSubmission, PhaseReview, PhasePublication}
     paperID := "paper_2024_001"
 
@@ -51,17 +52,17 @@ func main() {
             nil,
         )
         if err != nil {
-            log.Printf("阶段身份生成失败 (%s): %v", phase, err)
+            log.Printf("Phase identity generation failed (%s): %v", phase, err)
             continue
         }
 
-        fmt.Printf("✓ %s阶段身份:\n", phase)
-        fmt.Printf("  - 伪名: %s\n", phaseIdentity.Pseudonym)
-        fmt.Printf("  - 可见性: %s\n", phaseIdentity.Visibility)
-        fmt.Printf("  - 阶段: %s\n", phaseIdentity.Phase)
+        fmt.Printf("✓ %s-phase identity:\n", phase)
+        fmt.Printf("  - Pseudonym: %s\n", phaseIdentity.Pseudonym)
+        fmt.Printf("  - Visibility: %s\n", phaseIdentity.Visibility)
+        fmt.Printf("  - Phase: %s\n", phaseIdentity.Phase)
     }
 
-    // 5. 测试身份一致性验证
+    // 5. Test identity consistency verification
     phaseIdentity1, _ := identityManager.GetOrCreatePhaseIdentity(
         testUser.UserID, testUser.Role, PhaseReview, paperID, nil,
     )
@@ -70,36 +71,36 @@ func main() {
     )
 
     if phaseIdentity1.Pseudonym == phaseIdentity2.Pseudonym {
-        fmt.Printf("✓ 身份一致性验证通过: %s\n", phaseIdentity1.Pseudonym)
+        fmt.Printf("✓ Identity consistency check passed: %s\n", phaseIdentity1.Pseudonym)
     } else {
-        fmt.Printf("✗ 身份一致性验证失败\n")
+        fmt.Printf("✗ Identity consistency check failed\n")
     }
 
-    // 6. 测试用户映射查询
+    // 6. Test user mapping query
     retrievedMapping, err := identityManager.GetUserMapping(testUser.UserID)
     if err != nil {
-        log.Printf("用户映射查询失败: %v", err)
+        log.Printf("User mapping query failed: %v", err)
     } else {
-        fmt.Printf("✓ 用户映射查询成功: %s -> %s\n", 
+        fmt.Printf("✓ User mapping query succeeded: %s -> %s\n", 
             retrievedMapping.OffChainUserID, retrievedMapping.OnChainIdentity)
     }
 
-    // 7. 测试身份历史记录
+    // 7. Test identity history
     history, err := identityManager.GetPhaseIdentityHistory(testUser.UserID)
     if err != nil {
-        log.Printf("身份历史查询失败: %v", err)
+        log.Printf("Identity history query failed: %v", err)
     } else {
-        fmt.Printf("✓ 用户身份历史记录 (%d条):\n", len(history))
+        fmt.Printf("✓ User identity history (%d records):\n", len(history))
         for i, identity := range history {
-            fmt.Printf("  %d. %s阶段 - %s\n", i+1, identity.Phase, identity.Pseudonym)
+            fmt.Printf("  %d. %s phase - %s\n", i+1, identity.Phase, identity.Pseudonym)
         }
     }
 
-    fmt.Println("\n=== 测试完成 ===")
-    fmt.Println("说明: 此测试验证了身份管理的核心功能，包括:")
-    fmt.Println("- 用户身份映射创建")
-    fmt.Println("- 阶段特定身份生成")
-    fmt.Println("- 身份一致性保证")
-    fmt.Println("- 身份查询和历史记录")
-    fmt.Println("\n如需测试完整的Fabric CA集成，请先解决SDK依赖问题。")
+    fmt.Println("\n=== Test complete ===")
+    fmt.Println("Note: This test verifies core identity management features, including:")
+    fmt.Println("- User identity mapping creation")
+    fmt.Println("- Phase-specific identity generation")
+    fmt.Println("- Identity consistency guarantees")
+    fmt.Println("- Identity query and history records")
+    fmt.Println("\nTo test full Fabric CA integration, resolve the SDK dependency issues first.")
 }

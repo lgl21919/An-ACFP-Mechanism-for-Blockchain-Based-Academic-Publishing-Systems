@@ -18,7 +18,7 @@ import (
     "google.golang.org/grpc/credentials"
 )
 
-// BlockchainClientConfig 区块链客户端配置
+// BlockchainClientConfig blockchain client configuration
 type BlockchainClientConfig struct {
     MSPID         string
     CryptoPath    string
@@ -31,7 +31,7 @@ type BlockchainClientConfig struct {
     ChaincodeName string
 }
 
-// AcademicPublishingClient 学术出版区块链客户端
+// AcademicPublishingClient academic publishing blockchain client
 type AcademicPublishingClient struct {
     mspID         string
     cryptoPath    string
@@ -48,7 +48,7 @@ type AcademicPublishingClient struct {
     network  *client.Network
 }
 
-// NewClientWithConfig 使用配置创建学术出版区块链客户端
+// NewClientWithConfig creates an academic publishing blockchain client with the given config
 func NewClientWithConfig(config BlockchainClientConfig) (*AcademicPublishingClient, error) {
     apclient := &AcademicPublishingClient{
         mspID:         config.MSPID,
@@ -70,7 +70,7 @@ func NewClientWithConfig(config BlockchainClientConfig) (*AcademicPublishingClie
     return apclient, nil
 }
 
-// NewClient 使用默认配置创建学术出版区块链客户端
+// NewClient creates an academic publishing blockchain client with default config
 func NewClient() (*AcademicPublishingClient, error) {
     config := BlockchainClientConfig{
         MSPID:         "Org1MSP",
@@ -87,26 +87,26 @@ func NewClient() (*AcademicPublishingClient, error) {
     return NewClientWithConfig(config)
 }
 
-// initialize 初始化区块链客户端连接
+// initialize initializes the blockchain client connection
 func (c *AcademicPublishingClient) initialize() error {
-    // gRPC连接
+    // gRPC connection
     clientConnection, err := c.newGrpcConnection()
     if err != nil {
-        return fmt.Errorf("创建gRPC连接失败: %w", err)
+        return fmt.Errorf("failed to create gRPC connection: %w", err)
     }
 
-    // 身份和签名
+    // Identity and sign
     id, err := c.newIdentity()
     if err != nil {
-        return fmt.Errorf("创建身份失败: %w", err)
+        return fmt.Errorf("failed to create identity: %w", err)
     }
     
     sign, err := c.newSign()
     if err != nil {
-        return fmt.Errorf("创建签名失败: %w", err)
+        return fmt.Errorf("failed to create sign: %w", err)
     }
 
-    // 创建Gateway连接
+    // Create Gateway connection
     gw, err := client.Connect(
         id,
         client.WithSign(sign),
@@ -117,7 +117,7 @@ func (c *AcademicPublishingClient) initialize() error {
         client.WithCommitStatusTimeout(1*time.Minute),
     )
     if err != nil {
-        return fmt.Errorf("连接Gateway失败: %w", err)
+        return fmt.Errorf("failed to connect to Gateway: %w", err)
     }
 
     c.gateway = gw
@@ -127,14 +127,14 @@ func (c *AcademicPublishingClient) initialize() error {
     return nil
 }
 
-// Close 关闭客户端连接
+// Close closes the client connection
 func (c *AcademicPublishingClient) Close() {
     if c.gateway != nil {
         c.gateway.Close()
     }
 }
 
-// SubmitPaper 提交论文到区块链
+// SubmitPaper submits a paper to the blockchain
 func (c *AcademicPublishingClient) SubmitPaper(paper *types.Paper) error {
     metadataJSON, _ := json.Marshal(paper.Metadata)
     
@@ -152,7 +152,7 @@ func (c *AcademicPublishingClient) SubmitPaper(paper *types.Paper) error {
     return err
 }
 
-// ReadPaper 从区块链读取论文
+// ReadPaper reads a paper from the blockchain
 func (c *AcademicPublishingClient) ReadPaper(paperID string) (*types.Paper, error) {
     evaluateResult, err := c.contract.EvaluateTransaction("ReadPaper", paperID)
     if err != nil {
@@ -168,19 +168,19 @@ func (c *AcademicPublishingClient) ReadPaper(paperID string) (*types.Paper, erro
     return &paper, nil
 }
 
-// UpdatePaperStatus 更新论文状态
+// UpdatePaperStatus updates paper status
 func (c *AcademicPublishingClient) UpdatePaperStatus(paperID, newStatus, editorIdentity string) error {
     _, err := c.contract.SubmitTransaction("UpdatePaperStatus", paperID, newStatus, editorIdentity)
     return err
 }
 
-// UpdatePaperPhase 更新论文阶段
+// UpdatePaperPhase updates paper phase
 func (c *AcademicPublishingClient) UpdatePaperPhase(paperID, newPhase string) error {
     _, err := c.contract.SubmitTransaction("UpdatePaperPhase", paperID, newPhase)
     return err
 }
 
-// GetPapersByAuthor 获取作者的论文列表
+// GetPapersByAuthor gets papers by author
 func (c *AcademicPublishingClient) GetPapersByAuthor(authorIdentity string) ([]*types.Paper, error) {
     evaluateResult, err := c.contract.EvaluateTransaction("GetPapersByAuthor", authorIdentity)
     if err != nil {
@@ -196,7 +196,7 @@ func (c *AcademicPublishingClient) GetPapersByAuthor(authorIdentity string) ([]*
     return papers, nil
 }
 
-// SendMessage 发送消息到区块链
+// SendMessage sends a message to the blockchain
 func (c *AcademicPublishingClient) SendMessage(message *types.Message) error {
     _, err := c.contract.SubmitTransaction("SendMessage",
         message.MessageID,
@@ -211,7 +211,7 @@ func (c *AcademicPublishingClient) SendMessage(message *types.Message) error {
     return err
 }
 
-// GetMessagesByPaper 获取论文的消息列表
+// GetMessagesByPaper gets messages for a paper
 func (c *AcademicPublishingClient) GetMessagesByPaper(paperID string) ([]*types.Message, error) {
     evaluateResult, err := c.contract.EvaluateTransaction("GetMessagesByPaper", paperID)
     if err != nil {
@@ -227,7 +227,7 @@ func (c *AcademicPublishingClient) GetMessagesByPaper(paperID string) ([]*types.
     return messages, nil
 }
 
-// RecordTransaction 记录交易到区块链
+// RecordTransaction records a transaction on the blockchain
 func (c *AcademicPublishingClient) RecordTransaction(transaction *types.Transaction) error {
     dataJSON, _ := json.Marshal(transaction.Data)
     
@@ -243,54 +243,54 @@ func (c *AcademicPublishingClient) RecordTransaction(transaction *types.Transact
     return err
 }
 
-// GetAllPapers 获取所有论文
+// GetAllPapers gets all papers
 func (c *AcademicPublishingClient) GetAllPapers() ([]*types.Paper, error) {
-    fmt.Println("===== 开始调用GetAllPapers链码 =====")
+    fmt.Println("===== Starting GetAllPapers chaincode call =====")
     
-    // 尝试捕获所有可能的错误
+    // Try to catch all possible errors
     defer func() {
         if r := recover(); r != nil {
-            fmt.Printf("GetAllPapers发生严重错误: %v\n", r)
+            fmt.Printf("GetAllPapers encountered a severe error: %v\n", r)
         }
     }()
     
     evaluateResult, err := c.contract.EvaluateTransaction("GetAllPapers")
     if err != nil {
-        fmt.Printf("调用链码失败: %v\n", err)
+        fmt.Printf("failed to invoke chaincode: %v\n", err)
         return nil, err
     }
     
-    fmt.Println("链码调用成功，返回数据长度:", len(evaluateResult))
+    fmt.Println("Chaincode call succeeded, returned data length:", len(evaluateResult))
     
-    // 打印原始返回数据以便调试
-    fmt.Println("===== 区块链返回的原始数据 =====")
+    // Print raw returned data for debugging
+    fmt.Println("===== Raw data returned from blockchain =====")
     fmt.Println(string(evaluateResult))
     fmt.Println("===============================")
 
-    // 尝试直接解析为Paper数组
+    // Try parsing directly as a Paper array
     var papers []*types.Paper
     err = json.Unmarshal(evaluateResult, &papers)
     if err != nil {
-        fmt.Printf("解析失败，错误: %v\n", err)
+        fmt.Printf("Parse failed, error: %v\n", err)
         
-        // 尝试解析为通用JSON结构，查看数据格式
+        // Try parsing as a generic JSON structure to inspect the format
         var rawData interface{}
         jsonErr := json.Unmarshal(evaluateResult, &rawData)
         if jsonErr == nil {
             rawJSON, _ := json.MarshalIndent(rawData, "", "  ")
-            fmt.Println("===== 解析为通用JSON结构 =====")
+            fmt.Println("===== Parsed as generic JSON structure =====")
             fmt.Println(string(rawJSON))
             fmt.Println("=============================")
         }
         
-        // 尝试手动解析JSON，处理Metadata为null的情况
+        // Try manually parsing JSON to handle Metadata being null
         var rawPapers []map[string]interface{}
         if jsonErr = json.Unmarshal(evaluateResult, &rawPapers); jsonErr == nil {
-            fmt.Println("尝试手动处理Metadata为null的情况")
+            fmt.Println("Attempting to manually handle Metadata being null")
             for i, rawPaper := range rawPapers {
                 paper := &types.Paper{}
                 
-                // 手动设置各个字段
+                // Manually set each field
                 if v, ok := rawPaper["PaperID"].(string); ok {
                     paper.PaperID = v
                 }
@@ -325,7 +325,7 @@ func (c *AcademicPublishingClient) GetAllPapers() ([]*types.Paper, error) {
                     paper.UpdatedAt = v
                 }
                 
-                // 确保Metadata不为nil
+                // Ensure Metadata is not nil
                 paper.Metadata = make(map[string]string)
                 if metadata, ok := rawPaper["Metadata"].(map[string]interface{}); ok {
                     for k, v := range metadata {
@@ -336,11 +336,11 @@ func (c *AcademicPublishingClient) GetAllPapers() ([]*types.Paper, error) {
                 }
                 
                 papers = append(papers, paper)
-                fmt.Printf("手动解析论文 %d: ID=%s\n", i, paper.PaperID)
+                fmt.Printf("Manually parsed paper %d: ID=%s\n", i, paper.PaperID)
             }
             
             if len(papers) > 0 {
-                fmt.Println("手动解析成功，返回论文数量:", len(papers))
+                fmt.Println("Manual parse succeeded, paper count:", len(papers))
                 return papers, nil
             }
         }
@@ -348,19 +348,19 @@ func (c *AcademicPublishingClient) GetAllPapers() ([]*types.Paper, error) {
         return nil, err
     }
 
-    // 确保每个Paper的Metadata不为nil
+    // Ensure each Paper's Metadata is not nil
     for i, paper := range papers {
-        fmt.Printf("论文 %d: ID=%s, Metadata类型=%T\n", i, paper.PaperID, paper.Metadata)
+        fmt.Printf("Paper %d: ID=%s, Metadata type=%T\n", i, paper.PaperID, paper.Metadata)
         if paper.Metadata == nil {
             paper.Metadata = make(map[string]string)
-            fmt.Printf("论文 %d: 初始化了空的Metadata\n", i)
+            fmt.Printf("Paper %d: initialized empty Metadata\n", i)
         }
     }
 
     return papers, nil
 }
 
-// GetPaperHistory 获取论文历史记录
+// GetPaperHistory gets paper history
 func (c *AcademicPublishingClient) GetPaperHistory(paperID string) ([]map[string]interface{}, error) {
     evaluateResult, err := c.contract.EvaluateTransaction("GetPaperHistory", paperID)
     if err != nil {
@@ -376,7 +376,7 @@ func (c *AcademicPublishingClient) GetPaperHistory(paperID string) ([]map[string
     return history, nil
 }
 
-// 辅助函数：从map中安全获取字符串值
+// Helper: safely get a string value from a map
 func getString(m map[string]interface{}, key string) string {
     if val, ok := m[key]; ok {
         if str, ok := val.(string); ok {
@@ -386,11 +386,11 @@ func getString(m map[string]interface{}, key string) string {
     return ""
 }
 
-// 辅助函数
+// Helper functions
 func (c *AcademicPublishingClient) newGrpcConnection() (*grpc.ClientConn, error) {
     certificatePEM, err := os.ReadFile(c.tlsCertPath)
     if err != nil {
-        return nil, fmt.Errorf("读取TLS证书文件失败: %w", err)
+        return nil, fmt.Errorf("failed to read TLS certificate file: %w", err)
     }
 
     certificate, err := identity.CertificateFromPEM(certificatePEM)
@@ -404,7 +404,7 @@ func (c *AcademicPublishingClient) newGrpcConnection() (*grpc.ClientConn, error)
 
     connection, err := grpc.Dial(c.peerEndpoint, grpc.WithTransportCredentials(transportCredentials))
     if err != nil {
-        return nil, fmt.Errorf("创建gRPC连接失败: %w", err)
+        return nil, fmt.Errorf("failed to create gRPC connection: %w", err)
     }
 
     return connection, nil
@@ -413,7 +413,7 @@ func (c *AcademicPublishingClient) newGrpcConnection() (*grpc.ClientConn, error)
 func (c *AcademicPublishingClient) newIdentity() (*identity.X509Identity, error) {
     certificatePEM, err := c.readFirstFile(c.certPath)
     if err != nil {
-        return nil, fmt.Errorf("读取证书文件失败: %w", err)
+        return nil, fmt.Errorf("failed to read certificate file: %w", err)
     }
 
     certificate, err := identity.CertificateFromPEM(certificatePEM)
@@ -430,41 +430,41 @@ func (c *AcademicPublishingClient) newIdentity() (*identity.X509Identity, error)
 }
 
 func (c *AcademicPublishingClient) newSign() (identity.Sign, error) {
-    log.Printf("开始创建签名，密钥路径: %s", c.keyPath)
+    log.Printf("Starting to create sign, key path: %s", c.keyPath)
     
     privateKeyPEM, err := c.readFirstFile(c.keyPath)
     if err != nil {
-        log.Printf("读取私钥文件失败: %v", err)
-        return nil, fmt.Errorf("读取私钥文件失败: %w", err)
+        log.Printf("failed to read private key file: %v", err)
+        return nil, fmt.Errorf("failed to read private key file: %w", err)
     }
-    log.Printf("成功读取私钥文件，长度: %d 字节", len(privateKeyPEM))
+    log.Printf("Successfully read private key file, length: %d bytes", len(privateKeyPEM))
 
-    // 解码PEM格式
+    // Decode PEM format
     block, _ := pem.Decode(privateKeyPEM)
     if block == nil {
-        return nil, fmt.Errorf("无法解码PEM格式的私钥")
+        return nil, fmt.Errorf("unable to decode PEM-formatted private key")
     }
     
-    // 直接使用ParseECPrivateKey解析
+    // Parse directly with ParseECPrivateKey
     privateKey, err := x509.ParseECPrivateKey(block.Bytes)
     if err != nil {
-        log.Printf("解析EC私钥失败: %v", err)
-        return nil, fmt.Errorf("解析EC私钥失败: %w", err)
+        log.Printf("failed to parse EC private key: %v", err)
+        return nil, fmt.Errorf("failed to parse EC private key: %w", err)
     }
-    log.Printf("成功解析EC私钥")
+    log.Printf("Successfully parsed EC private key")
 
-    // 使用解析出的EC私钥创建签名
+    // Create sign using the parsed EC private key
     sign, err := identity.NewPrivateKeySign(privateKey)
     if err != nil {
-        log.Printf("创建签名失败: %v", err)
-        return nil, fmt.Errorf("创建签名失败: %w", err)
+        log.Printf("failed to create sign: %v", err)
+        return nil, fmt.Errorf("failed to create sign: %w", err)
     }
-    log.Printf("成功创建签名")
+    log.Printf("Successfully created sign")
 
     return sign, nil
 }
 
-// 修改readFirstFile函数，使其与旧版本一致
+// Modify readFirstFile to match the old version
 func (c *AcademicPublishingClient) readFirstFile(dirPath string) ([]byte, error) {
     dir, err := os.Open(dirPath)
     if err != nil {

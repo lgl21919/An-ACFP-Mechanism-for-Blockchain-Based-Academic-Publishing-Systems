@@ -87,16 +87,7 @@ Implemented in `pkg/uc/verify.go`:
 ```bash
 cd adaptive
 go test ./pkg/uc ./pkg/reasoning ./pkg/context ./pkg/identity ./pkg/crypto
-go run ./cmd/uc_verify -out ./benchmark_output -trials 64 -audit golden
 ```
-
-Artefacts:
-
-| File | Content |
-|------|---------|
-| `benchmark_output/uc_verification_report.json` | Per-experiment metrics |
-| `benchmark_output/uc_verification_table.tex` | LaTeX table for papers |
-| `benchmark_output/uc_pillar_snapshot.json` | Four UC-oriented pillars + IdealStack marks |
 
 ## UC-oriented pillars
 

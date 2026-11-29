@@ -86,11 +86,11 @@ When auditing a live decision, set `AdaptiveRequest.OnlineStrategy` so \(\pi\) p
 sequenceDiagram
   autonumber
   participant Prod as Production
-  participant Mon as MonitorController
+  participant Mon as MonitorController (DC)
   participant VMap as VerificationMap
-  participant Pi as π (online pin)
-  participant F as F / S (ideal reselect)
+  participant UD as AuditPair (UD)
   participant Gov as FeedbackGovernor
+  participant Fab as Hyperledger Fabric
 
   Prod->>Mon: ObserveProduction(IAPP, DAPP, C)
   Mon->>VMap: Status(mapped, verified)
@@ -98,15 +98,26 @@ sequenceDiagram
     Mon->>Mon: RecordOnly
   else miss
     par dual trigger
-      Mon->>Gov: OnUnmappedStrategy / SyncWeightsFromMap
-      Mon->>Pi: Compare(OnlineStrategy=production)
-      Pi->>F: same C; F reselects
-      Pi-->>Mon: T_π ≟ T_ideal
-      Mon->>VMap: MarkVerified(ok)
+      Mon->>Gov: governance
+      Mon->>UD: π ≟ S(F)
+      UD->>Fab: On-chain UC Discriminator (step 7)
     end
+    UD-->>Mon: ok?
+    Mon->>VMap: MarkVerified(ok)
+    Mon->>Gov: SyncWeightsFromMap
+    Mon->>Fab: On-chain policy UC verification status (step 11)
     Gov-->>Prod: weights + σ for next request
   end
 ```
+
+### On-chain attestations (steps 7 and 11)
+
+| Step | Writer | Payload | Chaincode API | Off-chain hook |
+|------|--------|---------|---------------|----------------|
+| 7 | UD (`AuditPair`) | `UCDiscriminatorRecord` (SID, IAPP/DAPP, Consistent, TraceHash, …) | `RecordUCDiscriminator` | `CompareAndAttest` / `LedgerAttestor` |
+| 11 | DC (`MonitorController`) | `UCVerificationStatusRecord` (IdealSpec ⊕ Verified marks) | `RecordUCVerificationStatus` | after `MarkVerified` + `SyncWeightsFromMap` |
+
+Chaincode: [`chaincode/uc-verify`](../chaincode/uc-verify). Gateway client: `identity-policy/internal/blockchain.UCVerifyClient` (implements `uc.LedgerAttestor`). Default ledger is `NopLedger` (no Fabric required for unit tests); wire with `MonitorController.SetLedger(client)`.
 
 ## Hot-path business sequence (no UC internals)
 

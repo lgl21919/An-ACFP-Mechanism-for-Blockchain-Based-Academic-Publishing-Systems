@@ -4,7 +4,7 @@ This document describes the architecture of the `adaptive/` module as implemente
 
 ## Role in ACFP
 
-`adaptive/` is the **decision and UC-verification core**. Upstream services (`identity-policy`, `data-policy`) call it to obtain IAPP/DAPP strategies. It does **not** own Fabric chaincode or production encryption backends; those live in sibling modules.
+`adaptive/` is the **decision and UC-verification core**. Upstream services (`identity-policy`, `data-policy`) call it to obtain IAPP/DAPP strategies. Production encryption backends live in sibling modules. UC closed-loop **attestations** (Discriminator + verification status) use chaincode [`chaincode/uc-verify`](../chaincode/uc-verify) via `uc.LedgerAttestor` (Fabric client in `identity-policy/internal/blockchain`).
 
 ```
 Workflow event
@@ -104,7 +104,7 @@ Applied by `reasoning.ApplyModeConfig` / `ApplyWeightGovernance*`. Governor writ
 | `pkg/identity`           | \mathcal{F}*{\mathrm{id\text{-}protect}} / \mathcal{F}*{\mathrm{nym}} realisations               |
 | `pkg/crypto`             | \mathcal{F}*{\mathrm{enc}} / \mathcal{F}*{\mathrm{SC}}: AES-GCM, CASCADE, STE                    |
 | `pkg/uc`                 | \pi, \mathcal{F}, \mathcal{S}, composition, monitor, governor, E1–E11 suite                      |
-| `cmd/uc_verify`          | UC verification CLI                                                                              |
+| `cmd/adaptive`           | Adaptivity benchmark CLI                                                                         |
 | `cmd/adaptive_benchmark` | Adaptivity experiments (IAPP/DAPP/hot-update)                                                    |
 
 

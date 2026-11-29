@@ -4,8 +4,8 @@ import (
 	"testing"
 )
 
-// TestRubricSensitivity_Univariate10And20 单变量扰动：每次只改变一种策略权重 ±10%、±20%，
-// 验证自适应总分仍严格大于 B1、B2（支撑论文「权重主观性」下的稳健性叙述）。
+// TestRubricSensitivity_Univariate10And20 Univariate perturbation: change one policy weight by ±10%/±20% at a time,
+// verify adaptive total remains strictly above B1 and B2 (supports robustness under weight subjectivity).
 func TestRubricSensitivity_Univariate10And20(t *testing.T) {
 	m := NewEnhancedDataPolicyManager()
 	base := DefaultRubricWeights()
@@ -31,8 +31,8 @@ func TestRubricSensitivity_Univariate10And20(t *testing.T) {
 	t.Logf("baseline scores: adaptive=%.2f B1=%.2f B2=%.2f", ad0, b10, b20)
 }
 
-// TestRubricSensitivity_JointTiltModerate 联合扰动（不利自适应）：ECDH 权重上浮、其余策略同比例下浮。
-// 适度 tilt 下排序仍应成立；过大 tilt 可能反转——测试记录临界区间供论文讨论。
+// TestRubricSensitivity_JointTiltModerate Joint tilt (against adaptive): raise ECDH weight, lower others proportionally.
+// Ordering should hold under moderate tilt; large tilt may reverse — tests record the critical band for discussion.
 func TestRubricSensitivity_JointTiltModerate(t *testing.T) {
 	m := NewEnhancedDataPolicyManager()
 	base := DefaultRubricWeights()
@@ -52,7 +52,7 @@ func TestRubricSensitivity_JointTiltModerate(t *testing.T) {
 	}
 }
 
-// TestRubricSensitivity_JointTiltBreakEven 扫描联合倾斜强度，输出排序相对 B1 首次失效的近似临界点（论文可引用为敏感性边界）。
+// TestRubricSensitivity_JointTiltBreakEven scans joint-tilt strength; reports approx. critical point where ordering vs B1 first fails (sensitivity boundary).
 func TestRubricSensitivity_JointTiltBreakEven(t *testing.T) {
 	m := NewEnhancedDataPolicyManager()
 	base := DefaultRubricWeights()
@@ -76,6 +76,6 @@ func TestRubricSensitivity_JointTiltBreakEven(t *testing.T) {
 	if firstFail < 0 {
 		t.Fatal("expected some tilt to break ordering within [0,0.25]")
 	}
-	// 联合扰动在临界点附近反转排序是预期现象，测试成功意味着找到了报告用的边界。
+	// Order reversal near the critical joint tilt is expected; success means the reportable boundary was found.
 	t.Logf("for moderate tilts below %.3f, adaptive>B1 and adaptive>B2 still hold under this joint stress model", firstFail)
 }

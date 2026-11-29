@@ -2,14 +2,14 @@ package data_policy
 
 import "github.com/tap-thesis/privacy-protection-data/pkg/types"
 
-// workflowStep 描述实验中比较的「阶段 × 数据类型 × 安全级别」三元组。
+// workflowStep describes a phase × data-type × security-level triple compared in the experiment.
 type workflowStep struct {
 	phase types.PublishingPhase
 	dt    string
 	level types.DataSecurityLevel
 }
 
-// securityExperimentWorkflow 典型高安全实验剖面（与 security_experiment_test.go 一致）。
+// securityExperimentWorkflow typical high-security experiment profile (aligned with security_experiment_test.go).
 var securityExperimentWorkflow = []workflowStep{
 	{types.PhaseSubmission, DataTypeManuscript, types.DataSecLevel2},
 	{types.PhaseSubmission, DataTypeMessage, types.DataSecLevel2},
@@ -21,14 +21,14 @@ var securityExperimentWorkflow = []workflowStep{
 	{types.PhasePublication, DataTypeMessage, types.DataSecLevel0},
 }
 
-// SecurityWorkflowStep 导出供性能基准使用的 workflow 一步（阶段 × 数据类型 × 级别）。
+// SecurityWorkflowStep exported workflow step for performance benchmarks (phase × data type × level).
 type SecurityWorkflowStep struct {
 	Phase    types.PublishingPhase
 	DataType string
 	Level    types.DataSecurityLevel
 }
 
-// SecurityExperimentWorkflowSteps 返回固定 8 步安全实验剖面（与 rubric 实验一致）。
+// SecurityExperimentWorkflowSteps returns the fixed 8-step security experiment profile (aligned with rubric experiments).
 func SecurityExperimentWorkflowSteps() []SecurityWorkflowStep {
 	out := make([]SecurityWorkflowStep, len(securityExperimentWorkflow))
 	for i, s := range securityExperimentWorkflow {

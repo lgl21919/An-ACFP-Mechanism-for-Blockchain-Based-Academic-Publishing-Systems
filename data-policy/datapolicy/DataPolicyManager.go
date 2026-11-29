@@ -7,37 +7,37 @@ import (
 	"fmt"
 )
 
-// DataPolicyManager 数据保护策略管理器接口
+// DataPolicyManager data protection policy manager interface
 type DataPolicyManager interface {
-	// GetEncryptionPolicy 获取特定阶段和数据类型的加密策略
+	// GetEncryptionPolicy returns the encryption policy for a phase and data type
 	GetEncryptionPolicy(phase types.PublishingPhase, dataType string) (EncryptionPolicy, error)
 	
-	// EncryptData 根据阶段、数据类型和参与者加密数据
+	// EncryptData encrypts data for a phase, data type, and participants
 	EncryptData(data []byte, phase types.PublishingPhase, dataType string, participants []string) ([]byte, map[string][]byte, error)
 	
-	// DecryptData 根据阶段、数据类型和参与者解密数据
+	// DecryptData decrypts data for a phase, data type, and participant
 	DecryptData(encryptedData []byte, metadata map[string][]byte, phase types.PublishingPhase, dataType string, participantID string) ([]byte, error)
 }
 
-// EncryptionPolicy 加密策略接口
+// EncryptionPolicy encryption policy interface
 type EncryptionPolicy interface {
-	// Encrypt 加密数据
+	// Encrypt encrypts data
 	Encrypt(data []byte, participants []string) ([]byte, map[string][]byte, error)
 	
-	// Decrypt 解密数据
+	// Decrypt decrypts data
 	Decrypt(encryptedData []byte, metadata map[string][]byte, participantID string) ([]byte, error)
 	
-	// GetPolicyType 获取策略类型
+	// GetPolicyType returns the policy type
 	GetPolicyType() string
 }
 
-// 数据类型常量（兼容旧代码）
+// Data type constants (legacy compatibility)
 const (
 	DataTypePaper   = "PAPER"
 	DataTypeMessage = "MESSAGE"
 )
 
-// 使用 types 包中定义的数据类型
+// Use data types defined in the types package
 var (
 	DataTypeManuscript          = string(types.DataTypeManuscript)
 	DataTypeEncryptionKey       = string(types.DataTypeEncryptionKey)
@@ -45,16 +45,16 @@ var (
 	DataTypeFinalRecommendation = string(types.DataTypeFinalRecommendation)
 )
 
-// EnhancedDataPolicyManager 增强型数据保护策略管理器实现
+// EnhancedDataPolicyManager enhanced data protection policy manager implementation
 type EnhancedDataPolicyManager struct {
-	policies map[string]EncryptionPolicy // 策略映射表
-	// 支持多策略选择：根据安全级别选择不同的策略
+	policies map[string]EncryptionPolicy // policy map
+	// Supports multi-policy selection by security level
 	policySelectors map[string]func(level types.DataSecurityLevel) EncryptionPolicy
-	dappPolicies    map[string]EncryptionPolicy // DAPP 策略名 → 加密策略实例
+	dappPolicies    map[string]EncryptionPolicy // DAPP policy name → encryption policy instance
 	adaptive        *reasoning.AdaptiveCoordinator
 }
 
-// NewEnhancedDataPolicyManager 创建新的增强型数据保护策略管理器
+// NewEnhancedDataPolicyManager creates a new enhanced data protection policy manager
 func NewEnhancedDataPolicyManager() *EnhancedDataPolicyManager {
 	ecdhPolicy := NewECDHEncryptionPolicy()
 	sssPolicy := NewSSSEncryptionPolicy()
@@ -75,57 +75,57 @@ func NewEnhancedDataPolicyManager() *EnhancedDataPolicyManager {
 		adaptive: loadAdaptiveCoordinator(),
 	}
 
-	// ========== 提交阶段 (SUBMISSION) ==========
+	// ========== Submission phase (SUBMISSION) ==========
 	// Manuscript: Level 1/2, ECDH/SSS
-	// Level 1 使用 ECDH, Level 2 使用 SSS
+	// Level 1 uses ECDH; Level 2 uses SSS
 	manager.policySelectors[getPolicyKey(types.PhaseSubmission, DataTypeManuscript)] = func(level types.DataSecurityLevel) EncryptionPolicy {
 		if level == types.DataSecLevel1 {
 			return ecdhPolicy
 		}
-		return sssPolicy // Level 2 默认使用 SSS
+		return sssPolicy // Level 2 defaults to SSS
 	}
-	manager.policies[getPolicyKey(types.PhaseSubmission, DataTypeManuscript)] = ecdhPolicy // 默认策略
+	manager.policies[getPolicyKey(types.PhaseSubmission, DataTypeManuscript)] = ecdhPolicy // default policy
 	
 	// Interactive Messages: Level 1/2, PRE/ECDH
-	// Level 1 使用 ECDH, Level 2 使用 PRE
+	// Level 1 uses ECDH; Level 2 uses PRE
 	manager.policySelectors[getPolicyKey(types.PhaseSubmission, DataTypeMessage)] = func(level types.DataSecurityLevel) EncryptionPolicy {
 		if level == types.DataSecLevel1 {
 			return ecdhPolicy
 		}
-		return prePolicy // Level 2 使用 PRE
+		return prePolicy // Level 2 uses PRE
 	}
-	manager.policies[getPolicyKey(types.PhaseSubmission, DataTypeMessage)] = ecdhPolicy // 默认策略
+	manager.policies[getPolicyKey(types.PhaseSubmission, DataTypeMessage)] = ecdhPolicy // default policy
 	
 	// encryption key: Level 1, PRE
 	manager.policies[getPolicyKey(types.PhaseSubmission, DataTypeEncryptionKey)] = prePolicy
 	
-	// ========== 审稿阶段 (REVIEW) ==========
+	// ========== Review phase (REVIEW) ==========
 	// Review Manuscript: Level 1/2, ECDH/SSS
 	manager.policySelectors[getPolicyKey(types.PhaseReview, DataTypeManuscript)] = func(level types.DataSecurityLevel) EncryptionPolicy {
 		if level == types.DataSecLevel1 {
 			return ecdhPolicy
 		}
-		return sssPolicy // Level 2 使用 SSS
+		return sssPolicy // Level 2 uses SSS
 	}
-	manager.policies[getPolicyKey(types.PhaseReview, DataTypeManuscript)] = ecdhPolicy // 默认策略
+	manager.policies[getPolicyKey(types.PhaseReview, DataTypeManuscript)] = ecdhPolicy // default policy
 	
 	// Supplementary Data: Level 1/2, PRE/ECDH
 	manager.policySelectors[getPolicyKey(types.PhaseReview, DataTypeSupplementaryData)] = func(level types.DataSecurityLevel) EncryptionPolicy {
 		if level == types.DataSecLevel1 {
 			return ecdhPolicy
 		}
-		return prePolicy // Level 2 使用 PRE
+		return prePolicy // Level 2 uses PRE
 	}
-	manager.policies[getPolicyKey(types.PhaseReview, DataTypeSupplementaryData)] = ecdhPolicy // 默认策略
+	manager.policies[getPolicyKey(types.PhaseReview, DataTypeSupplementaryData)] = ecdhPolicy // default policy
 	
 	// Interactive Messages: Level 1/2, PRE/ECDH
 	manager.policySelectors[getPolicyKey(types.PhaseReview, DataTypeMessage)] = func(level types.DataSecurityLevel) EncryptionPolicy {
 		if level == types.DataSecLevel1 {
 			return ecdhPolicy
 		}
-		return prePolicy // Level 2 使用 PRE
+		return prePolicy // Level 2 uses PRE
 	}
-	manager.policies[getPolicyKey(types.PhaseReview, DataTypeMessage)] = ecdhPolicy // 默认策略
+	manager.policies[getPolicyKey(types.PhaseReview, DataTypeMessage)] = ecdhPolicy // default policy
 	
 	// Final Recommendations/Votes: Level 1/2/3, PRE/ECDH/MPC
 	manager.policySelectors[getPolicyKey(types.PhaseReview, DataTypeFinalRecommendation)] = func(level types.DataSecurityLevel) EncryptionPolicy {
@@ -140,20 +140,20 @@ func NewEnhancedDataPolicyManager() *EnhancedDataPolicyManager {
 			return ecdhPolicy
 		}
 	}
-	manager.policies[getPolicyKey(types.PhaseReview, DataTypeFinalRecommendation)] = ecdhPolicy // 默认策略
+	manager.policies[getPolicyKey(types.PhaseReview, DataTypeFinalRecommendation)] = ecdhPolicy // default policy
 	
 	// encryption key: Level 1, PRE
 	manager.policies[getPolicyKey(types.PhaseReview, DataTypeEncryptionKey)] = prePolicy
 	
-	// ========== 出版阶段 (PUBLICATION) ==========
+	// ========== Publication phase (PUBLICATION) ==========
 	// Published Manuscript: Level 1/2, ECDH/SSS
 	manager.policySelectors[getPolicyKey(types.PhasePublication, DataTypeManuscript)] = func(level types.DataSecurityLevel) EncryptionPolicy {
 		if level == types.DataSecLevel1 {
 			return ecdhPolicy
 		}
-		return sssPolicy // Level 2 使用 SSS
+		return sssPolicy // Level 2 uses SSS
 	}
-	manager.policies[getPolicyKey(types.PhasePublication, DataTypeManuscript)] = ecdhPolicy // 默认策略
+	manager.policies[getPolicyKey(types.PhasePublication, DataTypeManuscript)] = ecdhPolicy // default policy
 	
 	// Interactive Messages: Level 0, Public
 	manager.policies[getPolicyKey(types.PhasePublication, DataTypeMessage)] = publicPolicy
@@ -161,8 +161,8 @@ func NewEnhancedDataPolicyManager() *EnhancedDataPolicyManager {
 	// encryption key: Level 1, PRE
 	manager.policies[getPolicyKey(types.PhasePublication, DataTypeEncryptionKey)] = prePolicy
 	
-	// ========== 兼容旧代码 ==========
-	// 保持对旧数据类型的支持
+	// ========== Legacy compatibility ==========
+	// Keep support for legacy data types
 	manager.policies[getPolicyKey(types.PhaseSubmission, DataTypePaper)] = ecdhPolicy
 	manager.policies[getPolicyKey(types.PhaseReview, DataTypePaper)] = sssPolicy
 	manager.policies[getPolicyKey(types.PhasePublication, DataTypePaper)] = publicPolicy
@@ -170,18 +170,18 @@ func NewEnhancedDataPolicyManager() *EnhancedDataPolicyManager {
 	return manager
 }
 
-// 生成策略映射表的键
+// builds the policy map key
 func getPolicyKey(phase types.PublishingPhase, dataType string) string {
 	return string(phase) + "_" + dataType
 }
 
-// GetEncryptionPolicy 获取特定阶段和数据类型的加密策略
-// 如果不指定安全级别，返回默认策略
+// GetEncryptionPolicy returns the encryption policy for a phase and data type
+// If no security level is specified, returns the default policy
 func (m *EnhancedDataPolicyManager) GetEncryptionPolicy(phase types.PublishingPhase, dataType string) (EncryptionPolicy, error) {
 	return m.GetEncryptionPolicyWithLevel(phase, dataType, types.DataSecLevel1)
 }
 
-// GetEncryptionPolicyWithLevel 根据阶段、数据类型和安全级别获取加密策略（自适应 DAPP）
+// GetEncryptionPolicyWithLevel returns encryption policy by phase, data type, and security level (adaptive DAPP)
 func (m *EnhancedDataPolicyManager) GetEncryptionPolicyWithLevel(phase types.PublishingPhase, dataType string, level types.DataSecurityLevel) (EncryptionPolicy, error) {
 	if m.adaptive != nil {
 		dec, err := m.adaptive.EvaluateDataPolicy(context.ContextInput{
@@ -198,19 +198,19 @@ func (m *EnhancedDataPolicyManager) GetEncryptionPolicyWithLevel(phase types.Pub
 
 	key := getPolicyKey(phase, dataType)
 	
-	// 回退：策略选择器（支持多策略）
+	// Fallback: policy selector (multi-policy)
 	if selector, exists := m.policySelectors[key]; exists {
 		return selector(level), nil
 	}
 	
 	policy, exists := m.policies[key]
 	if !exists {
-		return nil, fmt.Errorf("未找到阶段 %s 和数据类型 %s 的加密策略", phase, dataType)
+		return nil, fmt.Errorf("encryption policy not found for phase %s and data type %s", phase, dataType)
 	}
 	return policy, nil
 }
 
-// EvaluateAdaptivePolicy 暴露 DAPP 自适应决策（供审计 / API）
+// EvaluateAdaptivePolicy exposes DAPP adaptive decisions (for audit / API)
 func (m *EnhancedDataPolicyManager) EvaluateAdaptivePolicy(phase types.PublishingPhase, dataType string, level types.DataSecurityLevel) (*reasoning.PolicyDecision, error) {
 	if m.adaptive == nil {
 		return nil, fmt.Errorf("adaptive coordinator not initialized")
@@ -222,12 +222,12 @@ func (m *EnhancedDataPolicyManager) EvaluateAdaptivePolicy(phase types.Publishin
 	})
 }
 
-// EncryptData 根据阶段、数据类型和参与者加密数据
+// EncryptData encrypts data for a phase, data type, and participants
 func (m *EnhancedDataPolicyManager) EncryptData(data []byte, phase types.PublishingPhase, dataType string, participants []string) ([]byte, map[string][]byte, error) {
 	return m.EncryptDataWithLevel(data, phase, dataType, participants, types.DataSecLevel1)
 }
 
-// EncryptDataWithLevel 根据阶段、数据类型、参与者和安全级别加密数据
+// EncryptDataWithLevel encrypts data by phase, data type, participants, and security level
 func (m *EnhancedDataPolicyManager) EncryptDataWithLevel(data []byte, phase types.PublishingPhase, dataType string, participants []string, level types.DataSecurityLevel) ([]byte, map[string][]byte, error) {
 	policy, err := m.GetEncryptionPolicyWithLevel(phase, dataType, level)
 	if err != nil {
@@ -237,12 +237,12 @@ func (m *EnhancedDataPolicyManager) EncryptDataWithLevel(data []byte, phase type
 	return policy.Encrypt(data, participants)
 }
 
-// DecryptData 根据阶段、数据类型和参与者解密数据
+// DecryptData decrypts data for a phase, data type, and participant
 func (m *EnhancedDataPolicyManager) DecryptData(encryptedData []byte, metadata map[string][]byte, phase types.PublishingPhase, dataType string, participantID string) ([]byte, error) {
 	return m.DecryptDataWithLevel(encryptedData, metadata, phase, dataType, participantID, types.DataSecLevel1)
 }
 
-// DecryptDataWithLevel 根据阶段、数据类型、参与者和安全级别解密数据
+// DecryptDataWithLevel decrypts data by phase, data type, participant, and security level
 func (m *EnhancedDataPolicyManager) DecryptDataWithLevel(encryptedData []byte, metadata map[string][]byte, phase types.PublishingPhase, dataType string, participantID string, level types.DataSecurityLevel) ([]byte, error) {
 	policy, err := m.GetEncryptionPolicyWithLevel(phase, dataType, level)
 	if err != nil {
@@ -252,22 +252,22 @@ func (m *EnhancedDataPolicyManager) DecryptDataWithLevel(encryptedData []byte, m
 	return policy.Decrypt(encryptedData, metadata, participantID)
 }
 
-// EncryptPaper 加密论文
+// EncryptPaper encrypts a paper
 func (m *EnhancedDataPolicyManager) EncryptPaper(data []byte, phase types.PublishingPhase, participants []string) ([]byte, map[string][]byte, error) {
 	return m.EncryptData(data, phase, DataTypePaper, participants)
 }
 
-// DecryptPaper 解密论文
+// DecryptPaper decrypts a paper
 func (m *EnhancedDataPolicyManager) DecryptPaper(encryptedData []byte, metadata map[string][]byte, phase types.PublishingPhase, participantID string) ([]byte, error) {
 	return m.DecryptData(encryptedData, metadata, phase, DataTypePaper, participantID)
 }
 
-// EncryptMessage 加密消息
+// EncryptMessage encrypts a message
 func (m *EnhancedDataPolicyManager) EncryptMessage(data []byte, phase types.PublishingPhase, participants []string) ([]byte, map[string][]byte, error) {
 	return m.EncryptData(data, phase, DataTypeMessage, participants)
 }
 
-// DecryptMessage 解密消息
+// DecryptMessage decrypts a message
 func (m *EnhancedDataPolicyManager) DecryptMessage(encryptedData []byte, metadata map[string][]byte, phase types.PublishingPhase, participantID string) ([]byte, error) {
 	return m.DecryptData(encryptedData, metadata, phase, DataTypeMessage, participantID)
 }

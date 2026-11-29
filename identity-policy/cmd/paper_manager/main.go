@@ -14,34 +14,34 @@ import (
 )
 
 func main() {
-    fmt.Println("=== 学术出版系统 - 论文管理 ===")
+    fmt.Println("=== Academic Publishing System - Paper Management ===")
 
-    // 连接数据库
+    // Connect to database
     _, err := db.InitDB("../identity_manager/academic_publishing.db")
     if err != nil {
-        log.Fatalf("连接数据库失败: %v", err)
+        log.Fatalf("Failed to connect to database: %v", err)
     }
     defer db.CloseDB()
 
-    // 调试: 打印所有用户记录
-    fmt.Println("\n调试: 打印所有用户记录...")
+    // Debug: print all user records
+    fmt.Println("\nDebug: print all user records...")
     err = db.DebugPrintAllUsers()
     if err != nil {
-        log.Fatalf("调试打印失败: %v", err)
+        log.Fatalf("Debug print failed: %v", err)
     }
     
-    // 尝试直接执行 SQL 查询
-    fmt.Println("\n尝试直接执行 SQL 查询...")
+    // Try executing SQL query directly
+    fmt.Println("\nTry executing SQL query directly...")
     dbInstance, err := db.GetDB()
     if err != nil {
-        log.Fatalf("获取数据库实例失败: %v", err)
+        log.Fatalf("Failed to get database instance: %v", err)
     }
     
     debugAuthorID := "zhang4@tsinghua.edu.cn"
     debugPhase := "SUBMISSION"
     rows, err := dbInstance.Query("SELECT username FROM users WHERE off_chain_id = ? AND phase = ?", debugAuthorID, debugPhase)
     if err != nil {
-        log.Fatalf("直接查询失败: %v", err)
+        log.Fatalf("Direct query failed: %v", err)
     }
     defer rows.Close()
     
@@ -50,19 +50,19 @@ func main() {
         foundUser = true
         var username string
         if err := rows.Scan(&username); err != nil {
-            log.Fatalf("读取查询结果失败: %v", err)
+            log.Fatalf("Failed to read query results: %v", err)
         }
-        fmt.Printf("找到用户: %s\n", username)
+        fmt.Printf("Found user: %s\n", username)
     }
     
     if !foundUser {
-        fmt.Printf("未找到用户: off_chain_id = %s, phase = %s\n", debugAuthorID, debugPhase)
+        fmt.Printf("User not found: off_chain_id = %s, phase = %s\n", debugAuthorID, debugPhase)
         
-        // 尝试查询所有 zhang4@tsinghua.edu.cn 用户，不限制阶段
-        fmt.Println("\n尝试查询所有 zhang4@tsinghua.edu.cn 用户，不限制阶段...")
+        // Try querying all zhang4@tsinghua.edu.cn users without phase restriction
+        fmt.Println("\nTry querying all zhang4@tsinghua.edu.cn users without phase restriction...")
         rows, err = dbInstance.Query("SELECT username, phase FROM users WHERE off_chain_id = ?", debugAuthorID)
         if err != nil {
-            log.Fatalf("查询失败: %v", err)
+            log.Fatalf("Query failed: %v", err)
         }
         defer rows.Close()
         
@@ -71,19 +71,19 @@ func main() {
             foundAny = true
             var username, userPhase string
             if err := rows.Scan(&username, &userPhase); err != nil {
-                log.Fatalf("读取查询结果失败: %v", err)
+                log.Fatalf("Failed to read query results: %v", err)
             }
-            fmt.Printf("找到用户: %s, 阶段: %s\n", username, userPhase)
+            fmt.Printf("Found user: %s, phase: %s\n", username, userPhase)
         }
         
         if !foundAny {
-            fmt.Printf("数据库中不存在 off_chain_id = %s 的用户\n", debugAuthorID)
+            fmt.Printf("No user with off_chain_id = %s in the database\n", debugAuthorID)
             
-            // 尝试查询任何用户
-            fmt.Println("\n尝试查询任何用户...")
+            // Try querying any user
+            fmt.Println("\nTry querying any user...")
             rows, err = dbInstance.Query("SELECT username, off_chain_id, phase FROM users LIMIT 5")
             if err != nil {
-                log.Fatalf("查询失败: %v", err)
+                log.Fatalf("Query failed: %v", err)
             }
             defer rows.Close()
             
@@ -92,34 +92,34 @@ func main() {
                 foundAny = true
                 var username, offChainID, userPhase string
                 if err := rows.Scan(&username, &offChainID, &userPhase); err != nil {
-                    log.Fatalf("读取查询结果失败: %v", err)
+                    log.Fatalf("Failed to read query results: %v", err)
                 }
-                fmt.Printf("用户: %s, 链下ID: %s, 阶段: %s\n", username, offChainID, userPhase)
+                fmt.Printf("User: %s, off-chain ID: %s, phase: %s\n", username, offChainID, userPhase)
             }
             
             if !foundAny {
-                fmt.Println("数据库中没有任何用户记录!")
+                fmt.Println("No user records in the database!")
             }
         }
     }
 
-    // 步骤1: 获取作者信息
-    fmt.Println("\n1. 获取作者信息...")
-    authorOffChainID := "zhang@tsinghua.edu.cn"  // 使用已知存在的用户
-    phase := "SUBMISSION" // 指定阶段为投稿阶段
+    // Step 1: get author information
+    fmt.Println("\n1. Getting author information...")
+    authorOffChainID := "zhang@tsinghua.edu.cn"  // use a known existing user
+    phase := "SUBMISSION" // specify submission phase
     
-    // 从数据库中获取特定阶段的作者信息
+    // Get author information for the specific phase from the database
     authorInfo, err := db.GetPhaseUserByOffChainID(authorOffChainID, phase)
     if err != nil {
-        log.Fatalf("获取作者信息失败: %v", err)
+        log.Fatalf("Failed to get author information: %v", err)
     }
-    fmt.Printf("✓ 获取作者信息成功: %s (链上身份: %s, 阶段: %s)\n", 
+    fmt.Printf("✓ Successfully got author info: %s (on-chain identity: %s, phase: %s)\n", 
         authorInfo.Username, authorInfo.OnChainIdentity, authorInfo.Phase)
 
-    // 步骤2: 初始化区块链客户端
-    fmt.Println("\n2. 初始化区块链客户端...")
+    // Step 2: initialize blockchain client
+    fmt.Println("\n2. Initializing blockchain client...")
     
-    // 使用作者信息初始化区块链客户端
+    // Initialize blockchain client with author information
     clientConfig := blockchain.BlockchainClientConfig{
         MSPID:       "Org1MSP",
         CryptoPath:  "../../../fabric-samples/test-network/organizations/peerOrganizations/org1.example.com",
@@ -134,45 +134,45 @@ func main() {
     
     blockchainClient, err := blockchain.NewClientWithConfig(clientConfig)
     if err != nil {
-        log.Fatalf("初始化区块链客户端失败: %v", err)
+        log.Fatalf("Failed to initialize blockchain client: %v", err)
     }
     defer blockchainClient.Close()
-    fmt.Println("✓ 区块链客户端初始化成功")
+    fmt.Println("✓ Blockchain client initialized successfully")
 
-    // 步骤3: 作者提交论文
-    fmt.Println("\n3. 作者提交论文...")
+    // Step 3: author submits paper
+    fmt.Println("\n3. Author submitting paper...")
     
-    // 创建论文提交性能统计对象
-    paperPerfStats := utils.NewPerformanceStats("论文提交上链")
+    // Create paper submission performance stats
+    paperPerfStats := utils.NewPerformanceStats("Paper submission on-chain")
     
-    // 读取或创建计数器文件
+    // Read or create counter file
     counterFile := "paper_counter.txt"
     counter := 1
     
-    // 尝试读取现有计数器值
+    // Try reading existing counter value
     data, err := os.ReadFile(counterFile)
     if err == nil {
-        // 文件存在，读取计数器值
+        // File exists; read counter value
         counterStr := strings.TrimSpace(string(data))
         counter, err = strconv.Atoi(counterStr)
         if err != nil {
-            counter = 1 // 如果解析失败，重置为1
+            counter = 1 // if parse fails, reset to 1
         } else {
-            counter++ // 递增计数器
+            counter++ // increment counter
         }
     }
     
-    // 生成新的paperID，保持原有格式，只在PAPER后插入数字
+    // Generate new paperID, keep original format, insert digits after PAPER
     paperID := fmt.Sprintf("PAPER%d-%s", counter, authorInfo.OnChainIdentity[:8])
     
-    // 保存新的计数器值到文件
+    // Save new counter value to file
     err = os.WriteFile(counterFile, []byte(strconv.Itoa(counter)), 0644)
     if err != nil {
-        log.Printf("警告: 无法保存计数器值: %v", err)
+        log.Printf("Warning: unable to save counter value: %v", err)
     }
     
-    title := "基于区块链的学术出版隐私保护研究"
-    abstract := "本文提出了一种基于区块链的学术出版隐私保护机制..."
+    title := "Privacy Protection for Academic Publishing Based on Blockchain"
+    abstract := "This paper proposes a blockchain-based privacy protection mechanism for academic publishing..."
     contentHash := "0x123456789abcdef"
     
     paper := &types.Paper{
@@ -184,138 +184,138 @@ func main() {
         Status:         string(types.StatusSubmitted),
         Phase:          string(types.PhaseSubmission),
         Metadata: map[string]string{
-            "keywords": "区块链,隐私保护,学术出版",
-            "language": "中文",
+            "keywords": "blockchain,privacy protection,academic publishing",
+            "language": "English",
             "pages":    "15",
         },
     }
     
-    // 记录开始时间
+    // Record start time
     startTime := time.Now()
     
-    // 执行论文提交
+    // Perform paper submission
     err = blockchainClient.SubmitPaper(paper)
     
-    // 计算耗时
+    // Compute duration
     duration := time.Since(startTime)
     
     if err != nil {
-        log.Printf("✗ 论文提交失败: %v (耗时: %v)", err, duration)
+        log.Printf("✗ Paper submission failed: %v (duration: %v)", err, duration)
         paperPerfStats.RecordFailure(duration)
-        log.Fatalf("论文提交失败: %v", err)
+        log.Fatalf("Paper submission failed: %v", err)
     } else {
-        fmt.Printf("✓ 论文提交成功，ID: %s (耗时: %v)\n", paperID, duration)
+        fmt.Printf("✓ Paper submitted successfully, ID: %s (duration: %v)\n", paperID, duration)
         paperPerfStats.RecordSuccess(duration)
     }
     
-    // 打印论文提交性能统计
+    // Print paper submission performance stats
     paperPerfStats.PrintSummary()
 
-    // 步骤4: 查询所有论文
-    fmt.Println("\n4. 查询所有论文...")
+    // Step 4: query all papers
+    fmt.Println("\n4. Querying all papers...")
     papers, err := blockchainClient.GetAllPapers()
     if err != nil {
-        log.Fatalf("获取所有论文失败: %v", err)
+        log.Fatalf("Failed to get all papers: %v", err)
     }
-    fmt.Printf("✓ 成功获取所有论文，共 %d 篇\n", len(papers))
+    fmt.Printf("✓ Successfully retrieved all papers, total %d\n", len(papers))
     for i, p := range papers {
-        fmt.Printf("  %d. %s (作者: %s, 阶段: %s)\n", i+1, p.Title, p.AuthorIdentity, p.Phase)
+        fmt.Printf("  %d. %s (author: %s, phase: %s)\n", i+1, p.Title, p.AuthorIdentity, p.Phase)
     }
 
-    // 步骤5: 获取编辑信息
-    fmt.Println("\n5. 获取编辑信息...")
+    // Step 5: get editor information
+    fmt.Println("\n5. Getting editor information...")
     editorOffChainID := "li@journal.com"
-    // 同样指定阶段为投稿阶段
+    // Also specify submission phase
     editorInfo, err := db.GetPhaseUserByOffChainID(editorOffChainID, phase)
     if err != nil {
-        log.Printf("警告: 获取编辑信息失败: %v，将使用模拟编辑身份", err)
+        log.Printf("Warning: failed to get editor info: %v; using simulated editor identity", err)
         editorInfo = &db.UserIdentityInfo{
-            OnChainIdentity: "editor_li_789012", // 使用模拟编辑身份
+            OnChainIdentity: "editor_li_789012", // use simulated editor identity
             Phase:           phase,
         }
     } else {
-        fmt.Printf("✓ 获取编辑信息成功: %s (链上身份: %s, 阶段: %s)\n", 
+        fmt.Printf("✓ Successfully got editor info: %s (on-chain identity: %s, phase: %s)\n", 
             editorInfo.Username, editorInfo.OnChainIdentity, editorInfo.Phase)
     }
 
-    // 步骤6: 作者发送消息给编辑
-    fmt.Println("\n6. 作者发送消息给编辑...")
+    // Step 6: author sends message to editor
+    fmt.Println("\n6. Author sending message to editor...")
     
-    // 创建消息发送性能统计对象
-    messagePerfStats := utils.NewPerformanceStats("消息发送上链")
+    // Create message send performance stats
+    messagePerfStats := utils.NewPerformanceStats("Message send on-chain")
     
     authorMessage := &types.Message{
         MessageID:    fmt.Sprintf("msg_%d_1", time.Now().Unix()),
         PaperID:      paperID,
         FromIdentity: authorInfo.OnChainIdentity,
         ToIdentity:   editorInfo.OnChainIdentity,
-        Content:      "请问我的论文审稿进展如何？",
+        Content:      "Could you tell me the review progress of my paper?",
         MessageType:  "INQUIRY",
         Phase:        phase,
     }
     
-    // 记录开始时间
+    // Record start time
     startTime = time.Now()
     
-    // 执行消息发送
+    // Perform message send
     err = blockchainClient.SendMessage(authorMessage)
     
-    // 计算耗时
+    // Compute duration
     duration = time.Since(startTime)
     
     if err != nil {
-        log.Printf("✗ 发送消息失败: %v (耗时: %v)", err, duration)
+        log.Printf("✗ Failed to send message: %v (duration: %v)", err, duration)
         messagePerfStats.RecordFailure(duration)
-        log.Fatalf("发送消息失败: %v", err)
+        log.Fatalf("Failed to send message: %v", err)
     } else {
-        fmt.Printf("✓ 作者消息发送成功 (耗时: %v)\n", duration)
+        fmt.Printf("✓ Author message sent successfully (duration: %v)\n", duration)
         messagePerfStats.RecordSuccess(duration)
     }
 
-    // 步骤7: 编辑回复作者
-    fmt.Println("\n7. 编辑回复作者...")
+    // Step 7: editor replies to author
+    fmt.Println("\n7. Editor replying to author...")
     editorMessage := &types.Message{
         MessageID:    fmt.Sprintf("msg_%d_2", time.Now().Unix()),
         PaperID:      paperID,
         FromIdentity: editorInfo.OnChainIdentity,
         ToIdentity:   authorInfo.OnChainIdentity,
-        Content:      "您的论文已分配给审稿人，预计两周内完成初审。",
+        Content:      "Your paper has been assigned to reviewers; the initial review is expected within two weeks.",
         MessageType:  "REPLY",
         Phase:        phase,
     }
     
-    // 记录开始时间
+    // Record start time
     startTime = time.Now()
     
-    // 执行消息发送
+    // Perform message send
     err = blockchainClient.SendMessage(editorMessage)
     
-    // 计算耗时
+    // Compute duration
     duration = time.Since(startTime)
     
     if err != nil {
-        log.Printf("✗ 发送消息失败: %v (耗时: %v)", err, duration)
+        log.Printf("✗ Failed to send message: %v (duration: %v)", err, duration)
         messagePerfStats.RecordFailure(duration)
-        log.Fatalf("发送消息失败: %v", err)
+        log.Fatalf("Failed to send message: %v", err)
     } else {
-        fmt.Printf("✓ 编辑回复发送成功 (耗时: %v)\n", duration)
+        fmt.Printf("✓ Editor reply sent successfully (duration: %v)\n", duration)
         messagePerfStats.RecordSuccess(duration)
     }
     
-    // 打印消息发送性能统计
+    // Print message send performance stats
     messagePerfStats.PrintSummary()
 
-    // 步骤8: 查询论文的消息列表
-    fmt.Println("\n8. 查询论文的消息列表...")
+    // Step 8: query paper message list
+    fmt.Println("\n8. Querying paper message list...")
     messages, err := blockchainClient.GetMessagesByPaper(paperID)
     if err != nil {
-        log.Fatalf("获取消息失败: %v", err)
+        log.Fatalf("Failed to get messages: %v", err)
     }
-    fmt.Printf("✓ 获取到 %d 条消息:\n", len(messages))
+    fmt.Printf("✓ Retrieved %d messages:\n", len(messages))
     for i, msg := range messages {
-        fmt.Printf("  消息 %d: 从 %s 到 %s - %s\n", 
+        fmt.Printf("  Message %d: from %s to %s - %s\n", 
             i+1, msg.FromIdentity, msg.ToIdentity, msg.Content)
     }
 
-    fmt.Println("\n=== 论文管理完成 ===")
+    fmt.Println("\n=== Paper management complete ===")
 }

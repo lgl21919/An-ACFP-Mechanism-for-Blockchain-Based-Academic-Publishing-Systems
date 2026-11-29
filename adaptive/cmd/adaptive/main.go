@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"privacy-protection/adaptive/pkg/context"
@@ -16,11 +15,11 @@ import (
 )
 
 const (
-	exp1 = "实验一：审稿模式切换(IAPP)"
-	exp2 = "实验二：安全级别切换(DAPP)"
-	exp3 = "实验三：规则热更新(IAPP+DAPP)"
-	expCoverIAPP = "覆盖：IAPP全规则"
-	expCoverDAPP = "覆盖：DAPP全规则"
+	exp1         = "Experiment 1: Review mode switching (IAPP)"
+	exp2         = "Experiment 2: Security level switching (DAPP)"
+	exp3         = "Experiment 3: Rule hot-update (IAPP+DAPP)"
+	expCoverIAPP = "Coverage: All IAPP rules"
+	expCoverDAPP = "Coverage: All DAPP rules"
 )
 
 type scenario struct {
@@ -80,7 +79,7 @@ type summaryMetrics struct {
 }
 
 func main() {
-	outDir := flag.String("out", "./benchmark_output", "output directory for CSV/JSON/LaTeX")
+	outDir := flag.String("out", "./benchmark_output", "output directory for CSV/JSON")
 	flag.Parse()
 
 	if err := os.MkdirAll(*outDir, 0o755); err != nil {
@@ -132,10 +131,6 @@ func main() {
 		fmt.Fprintf(os.Stderr, "csv: %v\n", err)
 		os.Exit(1)
 	}
-	if err := writeLaTeX(base+".tex", rows, summary); err != nil {
-		fmt.Fprintf(os.Stderr, "latex: %v\n", err)
-		os.Exit(1)
-	}
 
 	fmt.Printf("Adaptive benchmark complete.\n")
 	fmt.Printf("  Scenarios: %d passed / %d (%.1f%%)\n", summary.PassedScenarios, summary.TotalScenarios, summary.ConsistencyRate*100)
@@ -159,7 +154,7 @@ func buildAllScenarios() []scenario {
 			ID: fmt.Sprintf("E1-%02d", i+1), Experiment: exp1,
 			Phase: "REVIEW", Role: "AUTHOR", ReviewMode: rm.mode,
 			ExpectIAPP: rm.expect, ExpectRule: rm.rule,
-			Notes: "控制 s=REVIEW,m=AUTHOR; 自变量 r",
+			Notes: "Control s=REVIEW,m=AUTHOR; independent variable r",
 		})
 	}
 
@@ -176,16 +171,16 @@ func buildAllScenarios() []scenario {
 			ID: fmt.Sprintf("E2-%02d", i+1), Experiment: exp2,
 			Phase: "REVIEW", DataType: "FINAL_RECOMMENDATION", SecurityLevel: lv.level,
 			ExpectDAPP: lv.expect, ExpectRule: lv.rule,
-			Notes: "控制 s=REVIEW,d=FINAL_RECOMMENDATION; 自变量 l",
+			Notes: "Control s=REVIEW,d=FINAL_RECOMMENDATION; independent variable l",
 		})
 	}
 
 	// Experiment 3 placeholders (filled in runHotUpdateExperiment)
 	all = append(all,
 		scenario{ID: "E3-01", Experiment: exp3, Phase: "REVIEW", Role: "AUTHOR", ReviewMode: "DOUBLE_BLIND",
-			ExpectIAPP: reasoning.IAPPAnonymous, Notes: "IAPP热更新: 双盲作者 PSEUDONYMOUS→ANONYMOUS"},
+			ExpectIAPP: reasoning.IAPPAnonymous, Notes: "IAPP hot-update: double-blind author PSEUDONYMOUS→ANONYMOUS"},
 		scenario{ID: "E3-02", Experiment: exp3, Phase: "REVIEW", DataType: "SUPPLEMENTARY_DATA", SecurityLevel: 2,
-			ExpectDAPP: reasoning.DAPPMPC, ExpectRule: "rev_supp_l2_mpc", Notes: "DAPP热更新: SUPP_DATA@L2 PRE→MPC"},
+			ExpectDAPP: reasoning.DAPPMPC, ExpectRule: "rev_supp_l2_mpc", Notes: "DAPP hot-update: SUPP_DATA@L2 PRE→MPC"},
 	)
 
 	// Full IAPP coverage (14 rules)
@@ -294,7 +289,7 @@ func runScenario(coord *reasoning.AdaptiveCoordinator, sc scenario) resultRow {
 		ExpectIAPP: sc.ExpectIAPP, ExpectDAPP: sc.ExpectDAPP,
 		ActualIAPP: actualIAPP, ActualDAPP: actualDAPP,
 		RuleID: ruleID, ExpectRule: sc.ExpectRule, Passed: passed,
-		ChaincodeRedeploy: "否", Notes: sc.Notes,
+		ChaincodeRedeploy: "No", Notes: sc.Notes,
 	}
 }
 
@@ -348,7 +343,7 @@ func runHotUpdateExperiment() ([]resultRow, float64, error) {
 		ActualIAPP: afterDec.IAPPStrategy,
 		RuleID: afterDec.RuleID, ExpectRule: "rev_db_author_anonymous_hot",
 		Passed: iappPassed, HotUpdateMs: loadMs,
-		ChaincodeRedeploy: "否",
+		ChaincodeRedeploy: "No",
 		Notes: "IAPP: PSEUDONYMOUS→ANONYMOUS (YAML only)",
 	})
 
@@ -372,7 +367,7 @@ func runHotUpdateExperiment() ([]resultRow, float64, error) {
 		ActualDAPP: afterD.DAPPStrategy,
 		RuleID: afterD.RuleID, ExpectRule: "rev_supp_l2_mpc",
 		Passed: dappPassed, HotUpdateMs: loadMs,
-		ChaincodeRedeploy: "否",
+		ChaincodeRedeploy: "No",
 		Notes: "DAPP: PRE→MPC (YAML only)",
 	})
 
@@ -386,13 +381,13 @@ func buildHotUpdateRuleSet() *reasoning.RuleSet {
 		if r.ID == "rev_db_author_pseudo" {
 			r.Output.IAPPStrategy = reasoning.IAPPAnonymous
 			r.ID = "rev_db_author_anonymous_hot"
-			r.Description = "热更新：双盲作者改为匿名"
+			r.Description = "Hot-update: double-blind author changed to anonymous"
 		}
 		if r.ID == "rev_supp_l2" {
 			r.Output.DAPPStrategy = reasoning.DAPPMPC
 			r.ID = "rev_supp_l2_mpc"
 			r.Priority = 25
-			r.Description = "热更新：补充数据L2改为MPC"
+			r.Description = "Hot-update: supplementary data L2 changed to MPC"
 		}
 		out.Rules = append(out.Rules, r)
 	}
@@ -503,7 +498,7 @@ func computeSummary(rows []resultRow, hotMs float64) summaryMetrics {
 		Exp3IAPPChanged:    exp3IAPPChanged,
 		Exp3DAPPChanged:    exp3DAPPChanged,
 		HotUpdateLoadMs:    hotMs,
-		ChaincodeRedeploy:  "否",
+		ChaincodeRedeploy:  "No",
 		GeneratedAt:        time.Now().UTC().Format(time.RFC3339),
 	}
 }
@@ -565,103 +560,9 @@ func writeCSV(path string, rows []resultRow, summary summaryMetrics) error {
 	return nil
 }
 
-func writeLaTeX(path string, rows []resultRow, summary summaryMetrics) error {
-	var b strings.Builder
-
-	b.WriteString("% Auto-generated by cmd/adaptive_benchmark — paste into thesis\n")
-	b.WriteString("\\begin{table}[htbp]\n\\centering\n")
-	b.WriteString("\\caption{身份与数据保护自适应性实验结果（实验一--三及规则覆盖）}\n")
-	b.WriteString("\\label{tab:adaptive-benchmark}\n")
-	b.WriteString("\\small\n\\begin{tabular}{llcccccccccc}\n\\hline\n")
-	b.WriteString("实验 & 场景 & $s$ & $m$ & $r$ & $d$ & $l$ & 期望IAPP & 实际IAPP & 期望DAPP & 实际DAPP & 通过 \\\\\n\\hline\n")
-
-	for _, r := range rows {
-		if r.Experiment != exp1 && r.Experiment != exp2 && r.Experiment != exp3 {
-			continue
-		}
-		expShort := expLabelShort(r.Experiment)
-		eIAPP := latexCell(r.ExpectIAPP, r.BeforeIAPP, r.AfterIAPP, "iapp")
-		aIAPP := latexActual(r.ActualIAPP, r.BeforeIAPP, r.AfterIAPP, "iapp")
-		eDAPP := latexCell(r.ExpectDAPP, r.BeforeDAPP, r.AfterDAPP, "dapp")
-		aDAPP := latexActual(r.ActualDAPP, r.BeforeDAPP, r.AfterDAPP, "dapp")
-		b.WriteString(fmt.Sprintf("%s & %s & %s & %s & %s & %s & %s & %s & %s & %s & %s & %s \\\\\n",
-			expShort, texEsc(r.ScenarioID),
-			texEsc(r.S), texEsc(r.M), texEsc(r.R), texEsc(r.D), texEsc(r.L),
-			eIAPP, aIAPP, eDAPP, aDAPP, boolLaTeX(r.Passed),
-		))
-	}
-	b.WriteString("\\hline\n\\end{tabular}\n\\end{table}\n\n")
-
-	// Summary metrics table
-	b.WriteString("\\begin{table}[htbp]\n\\centering\n")
-	b.WriteString("\\caption{自适应性评价指标汇总}\n")
-	b.WriteString("\\label{tab:adaptive-metrics}\n")
-	b.WriteString("\\begin{tabular}{ll}\n\\hline\n")
-	b.WriteString("指标 & 结果 \\\\\n\\hline\n")
-	b.WriteString(fmt.Sprintf("场景覆盖率 & %.1f\\%% (%d/%d IAPP+DAPP规则覆盖) \\\\\n",
-		summary.CoverageRate*100, summary.CoveragePassed, summary.CoverageTotal))
-	b.WriteString(fmt.Sprintf("推理一致性 & %.1f\\%% (%d/%d) \\\\\n",
-		summary.ConsistencyRate*100, summary.PassedScenarios, summary.TotalScenarios))
-	b.WriteString(fmt.Sprintf("上下文区分度（实验一） & %.1f\\%% \\\\\n", summary.ContextDistinguish*100))
-	b.WriteString(fmt.Sprintf("实验一一致性 & %.1f\\%% \\\\\n", summary.Exp1Consistency*100))
-	b.WriteString(fmt.Sprintf("实验二一致性 & %.1f\\%% \\\\\n", summary.Exp2Consistency*100))
-	b.WriteString(fmt.Sprintf("实验三 IAPP 热更新 & %s \\\\\n", boolLaTeX(summary.Exp3IAPPChanged)))
-	b.WriteString(fmt.Sprintf("实验三 DAPP 热更新 & %s \\\\\n", boolLaTeX(summary.Exp3DAPPChanged)))
-	b.WriteString(fmt.Sprintf("规则热更新加载耗时 & %.3f\\,ms \\\\\n", summary.HotUpdateLoadMs))
-	b.WriteString(fmt.Sprintf("Chaincode 重新部署 & %s \\\\\n", texEsc(summary.ChaincodeRedeploy)))
-	b.WriteString("\\hline\n\\end{tabular}\n\\end{table}\n")
-
-	return os.WriteFile(path, []byte(b.String()), 0o644)
-}
-
-func expLabelShort(exp string) string {
-	switch exp {
-	case exp1:
-		return "Exp-1"
-	case exp2:
-		return "Exp-2"
-	case exp3:
-		return "Exp-3"
-	default:
-		return texEsc(exp)
-	}
-}
-
-func latexCell(expect, before, after, kind string) string {
-	if before != "" && after != "" {
-		if kind == "iapp" {
-			return fmt.Sprintf("%s\\textrightarrow{}%s", texEsc(before), texEsc(after))
-		}
-		return fmt.Sprintf("%s\\textrightarrow{}%s", texEsc(before), texEsc(after))
-	}
-	return texEsc(expect)
-}
-
-func latexActual(actual, before, after, _ string) string {
-	if before != "" && after != "" {
-		return fmt.Sprintf("%s\\textrightarrow{}%s", texEsc(before), texEsc(after))
-	}
-	return texEsc(actual)
-}
-
-func texEsc(s string) string {
-	if s == "" {
-		return "---"
-	}
-	r := strings.NewReplacer("_", "\\_", "%", "\\%", "&", "\\&")
-	return r.Replace(s)
-}
-
 func boolStr(b bool) string {
 	if b {
 		return "true"
 	}
 	return "false"
-}
-
-func boolLaTeX(b bool) string {
-	if b {
-		return "是"
-	}
-	return "否"
 }

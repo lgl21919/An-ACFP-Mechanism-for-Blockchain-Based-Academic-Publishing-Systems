@@ -1,0 +1,16 @@
+{
+  "total_scenarios": 41,
+  "passed_scenarios": 41,
+  "coverage_total": 33,
+  "coverage_passed": 33,
+  "coverage_rate": 1,
+  "consistency_rate": 1,
+  "context_distinguish_rate": 1,
+  "exp1_consistency_rate": 1,
+  "exp2_consistency_rate": 1,
+  "exp3_iapp_changed": true,
+  "exp3_dapp_changed": true,
+  "hot_update_load_ms": 11.198,
+  "chaincode_redeploy": "No",
+  "generated_at": "2026-11-29T03:18:40Z"
+}

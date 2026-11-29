@@ -62,7 +62,7 @@ type SyntheticSimulationRow struct {
 	AvgDeanonymRate     float64 // mean over iterations of fraction uniquely narrowed
 	AvgAmbiguousRate    float64
 	AvgAvgCandidates    float64
-	// Source: SynthRowSourceMonteCarlo (蒙特卡洛) or SynthRowSourceRealDBCombined（真实库一次统计）
+	// Source: SynthRowSourceMonteCarlo (Monte Carlo) or SynthRowSourceRealDBCombined (one-shot real-DB statistic)
 	Source string
 }
 
@@ -210,7 +210,7 @@ func EvaluateCrossPhaseSideChannel(allUsers []db.UserIdentityInfo) Deanonymisati
 	return evaluateCrossReviewModesByKey(
 		allUsers,
 		ScenarioCrossPhaseLinkage,
-		"审稿阶段内双盲↔单盲（仅审稿人）：同一链下 ID（off_chain_id）在两种审稿模式下均可观测时可关联（侧信道/配置泄露模型）",
+		"Within review phase, double-blind <-> single-blind (reviewers only): linkable when the same off-chain ID (off_chain_id) is observable under both review modes (side-channel / config-leak model)",
 		func(u db.UserIdentityInfo) string { return strings.TrimSpace(u.OffChainID) },
 		"DOUBLE_BLIND",
 		"SINGLE_BLIND",
@@ -223,7 +223,7 @@ func EvaluateCrossPhaseOnChainIdentityLinkage(allUsers []db.UserIdentityInfo) De
 	return evaluateCrossReviewModesByKey(
 		allUsers,
 		ScenarioCrossPhaseOnChainIdentity,
-		"审稿阶段内双盲↔单盲（仅审稿人）：同一链上身份（on_chain_identity）在两种审稿模式下均可观测时可关联",
+		"Within review phase, double-blind <-> single-blind (reviewers only): linkable when the same on-chain identity (on_chain_identity) is observable under both review modes",
 		func(u db.UserIdentityInfo) string { return strings.TrimSpace(u.OnChainIdentity) },
 		"DOUBLE_BLIND",
 		"SINGLE_BLIND",
@@ -236,7 +236,7 @@ func EvaluateCrossPhasePhasePseudonymLinkage(allUsers []db.UserIdentityInfo) Dea
 	return evaluateCrossReviewModesByKey(
 		allUsers,
 		ScenarioCrossPhasePhasePseudonym,
-		"审稿阶段内双盲↔单盲（仅审稿人）：同一阶段伪名（phase_pseudonym）在两种审稿模式下均可观测时可关联（复用/泄露模型）",
+		"Within review phase, double-blind <-> single-blind (reviewers only): linkable when the same phase pseudonym (phase_pseudonym) is observable under both review modes (reuse / leak model)",
 		func(u db.UserIdentityInfo) string { return strings.TrimSpace(u.PhasePseudonym) },
 		"DOUBLE_BLIND",
 		"SINGLE_BLIND",
@@ -342,7 +342,7 @@ func CombinedMetadataRowFromRealCohort(cohort []db.UserIdentityInfo) SyntheticSi
 	}
 	res := evaluateMetadataKeyAttack(
 		ScenarioMetadataCombined,
-		"真实库双盲审稿人队列（组合元数据，一次统计非蒙特卡洛）",
+		"Real-DB double-blind reviewer cohort (combined metadata, one-shot statistic, not Monte Carlo)",
 		cohort,
 		combinedMetadataKey,
 	)
@@ -361,7 +361,7 @@ func CombinedMetadataRowFromRealCohort(cohort []db.UserIdentityInfo) SyntheticSi
 func RunDeanonymisationSimulationFromDB(includeSynthetic bool) ([]DeanonymisationAttackResult, []SyntheticSimulationRow, error) {
 	all, err := db.GetAllUsers()
 	if err != nil {
-		return nil, nil, fmt.Errorf("读取用户失败: %w", err)
+		return nil, nil, fmt.Errorf("failed to read users: %w", err)
 	}
 
 	cohort := FilterReviewersDoubleBlind(all)

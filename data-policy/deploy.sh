@@ -1,25 +1,25 @@
 #!/bin/bash
 
-echo "=== 学术出版系统部署脚本 ==="
+echo "=== Academic Publishing System Deployment Script ==="
 
-# 1. 编译Go代码
-echo "1. 编译Go代码..."
+# 1. Compile Go code
+echo "1. Compiling Go code..."
 go mod init academic-publishing
 go mod tidy
 go build -o academic-publishing .
 
-# 2. 编译链码
-echo "2. 编译Fabric链码..."
+# 2. Compile chaincode
+echo "2. Compiling Fabric chaincode..."
 cd chaincode
 go mod init chaincode
 go get github.com/hyperledger/fabric-contract-api-go
 go build -o academic-publishing-chaincode .
 cd ..
 
-# 3. 运行测试
-echo "3. 运行系统测试..."
+# 3. Run tests
+echo "3. Running system tests..."
 ./academic-publishing
 
-echo "=== 部署完成 ==="
+echo "=== Deployment complete ==="
 
 go get github.com/mattn/go-sqlite3

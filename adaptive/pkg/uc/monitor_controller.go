@@ -24,15 +24,19 @@ type ProductionStrategy struct {
 // LoopResult is the outcome of one closed-loop control step.
 type LoopResult struct {
 	ControlResult
-	RecordOnly    bool   `json:"record_only"`     // map hit + verified → only log
-	UCTriggered   bool   `json:"uc_triggered"`    // [3] UC verify module ran
-	GovernTriggered bool `json:"govern_triggered"` // [4] FeedbackGovernor ran
-	UCConsistent  *bool  `json:"uc_consistent,omitempty"`
-	MapUpdated    bool   `json:"map_updated"`
-	AuditMode     string `json:"audit_mode,omitempty"`
+	RecordOnly      bool   `json:"record_only"`     // map hit + verified → only log
+	UCTriggered     bool   `json:"uc_triggered"`    // [3] UC verify module ran
+	GovernTriggered bool   `json:"govern_triggered"` // [4] FeedbackGovernor ran
+	UCConsistent    *bool  `json:"uc_consistent,omitempty"`
+	MapUpdated      bool   `json:"map_updated"`
+	AuditMode       string `json:"audit_mode,omitempty"`
+	// On-chain attest outcomes (steps 7 / 11); best-effort, never abort the loop.
+	DiscriminatorOnChain bool   `json:"discriminator_on_chain,omitempty"`
+	VerificationOnChain  bool   `json:"verification_on_chain,omitempty"`
+	LedgerError          string `json:"ledger_error,omitempty"`
 }
 
-// MonitorController is [2] monitor+control: EventDetector + VerificationMap
+// MonitorController is [2] monitor+control (DC): EventDetector + VerificationMap
 // (IdealSpec⊕marks) + dual trigger of [3] UC verify and [4] FeedbackGovernor.
 type MonitorController struct {
 	Detector   *EventDetector
@@ -41,7 +45,10 @@ type MonitorController struct {
 	Controller *TriggerController
 	Feedback   *FeedbackGovernor
 	Store      *VerificationStore
-	Audit      *AuditPair // golden π(production coord) vs F by default
+	Audit      *AuditPair // golden π(production coord) vs F by default (UD)
+	// Ledger is the Fabric attestor for steps 7 (via Audit) and 11 (DC).
+	// Default NopLedger; set UCVerifyClient for a live network.
+	Ledger LedgerAttestor
 }
 
 func NewMonitorController(journalThreshold int) *MonitorController {
@@ -50,6 +57,10 @@ func NewMonitorController(journalThreshold int) *MonitorController {
 	fb := NewFeedbackGovernor(journalThreshold)
 	fb.SyncWeightsFromMap(vmap) // unverified defaults → low weight until UC passes
 	pair, _ := NewGoldenAuditPair()
+	ledger := LedgerAttestor(NopLedger{})
+	if pair != nil {
+		pair.Ledger = ledger
+	}
 	return &MonitorController{
 		Detector:   NewEventDetector(256),
 		Spec:       spec,
@@ -58,12 +69,27 @@ func NewMonitorController(journalThreshold int) *MonitorController {
 		Feedback:   fb,
 		Store:      DefaultVerificationStore(),
 		Audit:      pair,
+		Ledger:     ledger,
 	}
 }
 
 // SetAuditPair replaces the UC sampling pair (tests / synced mode).
 func (m *MonitorController) SetAuditPair(p *AuditPair) {
 	m.Audit = p
+	if p != nil && p.Ledger == nil && m.Ledger != nil {
+		p.Ledger = m.Ledger
+	}
+}
+
+// SetLedger wires the Fabric (or memory) attestor for steps 7 and 11.
+func (m *MonitorController) SetLedger(ledger LedgerAttestor) {
+	if ledger == nil {
+		ledger = NopLedger{}
+	}
+	m.Ledger = ledger
+	if m.Audit != nil {
+		m.Audit.Ledger = ledger
+	}
 }
 
 func (m *MonitorController) QueryLatestVerification() (VerificationSnapshot, bool) {
@@ -201,7 +227,7 @@ func (m *MonitorController) runClosedLoop(ev StrategyEvent, ps ProductionStrateg
 	}
 
 	cfgAtObserve := m.Feedback.EffectiveCfg()
-	ucOK, mapUpdated, auditMode := m.runUCVerifyAndUpdateMap(ps, cfgAtObserve)
+	ucOK, mapUpdated, auditMode, discOK, vstatOK, ledErr := m.runUCVerifyAndUpdateMap(ps, cfgAtObserve)
 
 	session := m.Feedback.SessionCfg()
 	journal := m.Feedback.JournalCfg()
@@ -226,6 +252,9 @@ func (m *MonitorController) runClosedLoop(ev StrategyEvent, ps ProductionStrateg
 	out.UCConsistent = ucOK
 	out.MapUpdated = mapUpdated
 	out.AuditMode = auditMode
+	out.DiscriminatorOnChain = discOK
+	out.VerificationOnChain = vstatOK
+	out.LedgerError = ledErr
 	if ucOK != nil && *ucOK {
 		if e, ok, v := m.Map.Status(ev.IAPP, ev.DAPP); ok {
 			out.Entry = &e
@@ -238,11 +267,13 @@ func (m *MonitorController) runClosedLoop(ev StrategyEvent, ps ProductionStrateg
 	return out
 }
 
-func (m *MonitorController) runUCVerifyAndUpdateMap(ps ProductionStrategy, cfg context.ModeConfig) (consistent *bool, mapUpdated bool, mode string) {
+func (m *MonitorController) runUCVerifyAndUpdateMap(ps ProductionStrategy, cfg context.ModeConfig) (
+	consistent *bool, mapUpdated bool, mode string, discOnChain, vstatOnChain bool, ledgerErr string,
+) {
 	if m.Audit == nil {
 		pair, err := NewGoldenAuditPair()
 		if err != nil {
-			return nil, false, ""
+			return nil, false, "", false, false, ""
 		}
 		m.Audit = pair
 	}
@@ -282,21 +313,66 @@ func (m *MonitorController) runUCVerifyAndUpdateMap(ps ProductionStrategy, cfg c
 	} else if m.Map != nil && m.Map.Spec() != nil {
 		m.Map.Spec().EnsureOnlinePair(ps.IAPP, ps.DAPP)
 	}
-	rec, err := m.Audit.Compare(req)
+
+	var errs []string
+	// Step 7: UD Compare + on-chain UC Discriminator record.
+	m.Audit.Ledger = m.ledgerOrNop()
+	rec, step7Err, err := m.Audit.CompareAndAttest(req)
+	if step7Err != nil {
+		errs = append(errs, "step7:"+step7Err.Error())
+	} else if rec != nil {
+		discOnChain = true
+	}
 	if err != nil {
-		m.Map.MarkVerified(ps.IAPP, ps.DAPP, "uc-error", false)
+		entry := m.Map.MarkVerified(ps.IAPP, ps.DAPP, "uc-error", false)
+		m.Feedback.SyncWeightsFromMap(m.Map)
+		if e := m.attestVerificationStatus(entry, ps.SID); e != nil {
+			errs = append(errs, "step11:"+e.Error())
+		} else {
+			vstatOnChain = true
+		}
 		f := false
-		return &f, true, mode
+		return &f, true, mode, discOnChain, vstatOnChain, joinLedgerErrs(errs)
 	}
 	runID := rec.TraceHash
 	if runID == "" {
 		runID = "uc-" + ps.SID
 	}
-	m.Map.MarkVerified(ps.IAPP, ps.DAPP, runID, rec.Consistent)
+	entry := m.Map.MarkVerified(ps.IAPP, ps.DAPP, runID, rec.Consistent)
 	// Also apply consistency to governor path if mismatch (attest-style).
 	if !rec.Consistent || rec.RealTrace.FallbackUsed {
 		m.Feedback.ApplyConsistencyRecord(rec.OnChainPayload())
 	}
+	m.Feedback.SyncWeightsFromMap(m.Map)
+	// Step 11: DC → on-chain Policy/policy-set UC verification status.
+	if e := m.attestVerificationStatus(entry, ps.SID); e != nil {
+		errs = append(errs, "step11:"+e.Error())
+	} else {
+		vstatOnChain = true
+	}
 	ok := rec.Consistent
-	return &ok, true, mode
+	return &ok, true, mode, discOnChain, vstatOnChain, joinLedgerErrs(errs)
+}
+
+func (m *MonitorController) ledgerOrNop() LedgerAttestor {
+	if m == nil || m.Ledger == nil {
+		return NopLedger{}
+	}
+	return m.Ledger
+}
+
+// attestVerificationStatus is closed-loop step 11 (DC → Fabric).
+func (m *MonitorController) attestVerificationStatus(entry IdealMappingEntry, sid string) error {
+	return m.ledgerOrNop().RecordVerificationStatus(VerificationStatusFromEntry(entry, sid))
+}
+
+func joinLedgerErrs(errs []string) string {
+	if len(errs) == 0 {
+		return ""
+	}
+	out := errs[0]
+	for i := 1; i < len(errs); i++ {
+		out += "; " + errs[i]
+	}
+	return out
 }

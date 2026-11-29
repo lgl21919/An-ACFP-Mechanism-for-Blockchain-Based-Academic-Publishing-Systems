@@ -62,20 +62,6 @@ IAPP → visibility map (`adaptive.go`):
 
 Audit hook: `EvaluateAdaptivePolicy(...)`.
 
-## Static fallback matrix (legacy table)
-
-| Phase | Role | Review mode | Visibility |
-|-------|------|-------------|------------|
-| SUBMISSION | AUTHOR / EDITOR | — | REAL |
-| REVIEW | AUTHOR | DOUBLE_BLIND | PSEUDONYMOUS |
-| REVIEW | REVIEWER | DOUBLE_BLIND | PSEUDONYMOUS |
-| REVIEW | EDITOR | DOUBLE_BLIND | REAL |
-| REVIEW | AUTHOR | SINGLE_BLIND | REAL |
-| REVIEW | REVIEWER | SINGLE_BLIND | PSEUDONYMOUS |
-| REVIEW | EDITOR | SINGLE_BLIND | REAL |
-| REVIEW | AUTHOR / REVIEWER / EDITOR | OPEN | REAL |
-| PUBLICATION | AUTHOR / REVIEWER / EDITOR | — | REAL |
-
 ## Phase identity lifecycle
 
 1. **`RegisterUser`** — create `UserIdentityMapping`: off-chain ID → deterministic `onChainIdentity` (`user_<hash12>`) + `pseudonymBase`.

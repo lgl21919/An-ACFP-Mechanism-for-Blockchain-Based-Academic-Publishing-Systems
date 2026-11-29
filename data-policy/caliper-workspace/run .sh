@@ -1,8 +1,8 @@
 #!/bin/bash
 
-# Academic Publishing Caliper 性能测试运行脚本
-# 基于 encryption_chain.go 工作流程
+# Academic Publishing Caliper performance test runner script
+# Based on the encryption_chain.go workflow
 
-echo "=== Academic Publishing Caliper 性能测试 ==="
+echo "=== Academic Publishing Caliper Performance Test ==="
 echo ""
 npx caliper launch manager --caliper-workspace ./ --caliper-networkconfig networks/networkConfig.yaml --caliper-benchconfig benchmarks/myAPBenchmark.yaml --caliper-flow-only-test

@@ -19,34 +19,24 @@ Notable suites:
 | `pkg/reasoning` | Rule matching, tamper fallback, weights, static-vs-adaptive fitness |
 | `pkg/uc` | \(\pi/\mathcal{F}/\mathcal{S}\), composition, monitor closed loop, spec sync, attack fixtures |
 
-## 2. UC verification CLI (`cmd/uc_verify`)
+## 2. UC verification (E1–E11)
 
-Proves effectiveness claims E1–E11 and writes paper tables.
+Implemented in `pkg/uc/verify.go`; exercised by unit tests (no paper-table CLI).
 
 ```bash
 cd adaptive
-go run ./cmd/uc_verify -out ./benchmark_output -trials 64 -audit golden
+go test ./pkg/uc ./pkg/reasoning ./pkg/context ./pkg/identity ./pkg/crypto
 ```
-
-| Flag | Default | Meaning |
-|------|---------|---------|
-| `-out` | `./benchmark_output` | Output directory |
-| `-trials` | `64` | Trials for randomized experiments (floor 32 in suite) |
-| `-audit` | `golden` | `golden` or `synced` audit wiring |
-
-Outputs: `uc_verification_report.json`, `uc_verification_table.tex`, `uc_pillar_snapshot.json`.
-
-Exit codes: `1` if any experiment fails; `2` if golden audit detects production-rule drift from `DefaultRuleSet`.
 
 Details: [UC_AND_VERIFICATION.md](./UC_AND_VERIFICATION.md).
 
-## 3. Adaptivity benchmark (`cmd/adaptive_benchmark`)
+## 3. Adaptivity benchmark (`cmd/adaptive`)
 
 Supports paper claims on **context awareness**, **logical reasoning**, and **hot-updatable rules** (no chaincode redeploy).
 
 ```bash
 cd adaptive
-go run ./cmd/adaptive_benchmark -out ./benchmark_output
+go run ./cmd/adaptive -out ./benchmark_output
 ```
 
 ### Experiment matrix
@@ -65,10 +55,8 @@ go run ./cmd/adaptive_benchmark -out ./benchmark_output
 | `adaptive_benchmark_results.json` | Full scenario rows + summary |
 | `adaptive_benchmark_summary.json` | Coverage, consistency, distinguishability, hot-update ms |
 | `adaptive_benchmark_results.csv` | Spreadsheet analysis |
-| `adaptive_benchmark_results.tex` | Chinese LaTeX tables |
-| `adaptive_benchmark_results_en.tex` | English LaTeX tables |
 
-See also [../benchmark_output/README.md](../benchmark_output/README.md).
+Results are also printed to the console; no LaTeX tables are generated.
 
 ## 4. Static vs adaptive fitness
 

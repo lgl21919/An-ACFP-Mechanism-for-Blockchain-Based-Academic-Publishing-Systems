@@ -32,15 +32,17 @@ func TestAttackSurfaceRubric_LegacyWeightsUnchanged(t *testing.T) {
 	}
 }
 
-func TestExportAttackSurfaceLaTeX_NonEmpty(t *testing.T) {
+func TestFormatAttackSurfaceReport_NonEmpty(t *testing.T) {
 	m := NewEnhancedDataPolicyManager()
 	report := BuildAttackSurfaceReport(m)
-	tex := ExportAttackSurfaceLaTeX(report)
-	if len(tex) < 200 {
-		t.Fatal("latex export too short")
+	out := FormatAttackSurfaceReport(report)
+	if len(out) < 100 {
+		t.Fatal("attack-surface report too short")
 	}
-	legacy := ExportLegacyRubricLaTeX(nil)
-	if len(legacy) < 100 {
-		t.Fatal("legacy rubric latex too short")
+	t.Log("\n" + out)
+	legacy := FormatLegacyRubricWeights(nil)
+	if len(legacy) < 40 {
+		t.Fatal("legacy rubric report too short")
 	}
+	t.Log("\n" + legacy)
 }

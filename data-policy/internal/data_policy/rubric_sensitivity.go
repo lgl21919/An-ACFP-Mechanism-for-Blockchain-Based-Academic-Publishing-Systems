@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-// RubricPolicyKeys 参与敏感性扰动的策略类型（与 rubricScore / GetPolicyType 一致）。
+// RubricPolicyKeys policy types included in sensitivity perturbation (aligned with rubricScore / GetPolicyType).
 var RubricPolicyKeys = []string{
 	"ECDH_HKDF",
 	"SSS",
@@ -14,7 +14,7 @@ var RubricPolicyKeys = []string{
 	"PUBLIC",
 }
 
-// DefaultRubricWeights 与 security_experiment_test.go 中 rubricScore 默认值一致。
+// DefaultRubricWeights aligned with default rubricScore values in security_experiment_test.go.
 func DefaultRubricWeights() map[string]float64 {
 	return map[string]float64{
 		"ECDH_HKDF":           3.0,
@@ -40,7 +40,7 @@ func rubricLookup(policyType string, w map[string]float64) float64 {
 	return 2.0
 }
 
-// SumAdaptiveRubric 在给定权重向量下对 securityExperimentWorkflow 求和。
+// SumAdaptiveRubric sums securityExperimentWorkflow under the given weight vector.
 func SumAdaptiveRubric(m *EnhancedDataPolicyManager, steps []workflowStep, w map[string]float64) float64 {
 	var total float64
 	for _, s := range steps {
@@ -53,12 +53,12 @@ func SumAdaptiveRubric(m *EnhancedDataPolicyManager, steps []workflowStep, w map
 	return total
 }
 
-// SumB1Rubric B1：每一步均按 ECDH_HKDF 计分。
+// SumB1Rubric B1: every step scored as ECDH_HKDF.
 func SumB1Rubric(nSteps int, w map[string]float64) float64 {
 	return float64(nSteps) * rubricLookup("ECDH_HKDF", w)
 }
 
-// SumB2Rubric B2：与 security_experiment_test 一致——除「出版·消息」为 PUBLIC 外均为 ECDH。
+// SumB2Rubric B2: aligned with security_experiment_test — ECDH everywhere except publication·message as PUBLIC.
 func SumB2Rubric(steps []workflowStep, w map[string]float64) float64 {
 	var total float64
 	for _, s := range steps {
@@ -71,20 +71,20 @@ func SumB2Rubric(steps []workflowStep, w map[string]float64) float64 {
 	return total
 }
 
-// OrderingHolds 自适应总分是否同时严格大于 B1 与 B2。
+// OrderingHolds whether the adaptive total is strictly greater than both B1 and B2.
 func OrderingHolds(adaptive, b1, b2 float64) bool {
 	return adaptive > b1 && adaptive > b2
 }
 
-// PerturbOneKey 复制 base 后将 key 乘以 factor，其余不变。
+// PerturbOneKey copies base, multiplies key by factor, leaves others unchanged.
 func PerturbOneKey(base map[string]float64, key string, factor float64) map[string]float64 {
 	out := cloneRubricWeights(base)
 	out[key] *= factor
 	return out
 }
 
-// JointTiltWeights 联合扰动：抬高 ECDH（有利 B1/B2）、压低其余策略权重（不利自适应剖面）。
-// tilt ∈ [0,1)：ECDH *= 1+tilt，其余 *= 1-tilt。
+// JointTiltWeights Joint tilt: raise ECDH (favors B1/B2), lower other policy weights (hurts adaptive profile).
+// tilt ∈ [0,1): ECDH *= 1+tilt; others *= 1-tilt.
 func JointTiltWeights(base map[string]float64, tilt float64) map[string]float64 {
 	out := cloneRubricWeights(base)
 	for k, v := range out {
@@ -97,7 +97,7 @@ func JointTiltWeights(base map[string]float64, tilt float64) map[string]float64 
 	return out
 }
 
-// SensitivityCase 记录单次扰动下的得分与排序是否成立（便于日志 / 论文制表）。
+// SensitivityCase records scores and whether ordering holds under one perturbation (for logs / paper tables).
 type SensitivityCase struct {
 	Label    string
 	Adaptive float64
@@ -106,7 +106,7 @@ type SensitivityCase struct {
 	Holds    bool
 }
 
-// ScanUnivariatePerturbations 对每种策略权重单独乘以 (1±fraction)，返回全部用例。
+// ScanUnivariatePerturbations multiplies each policy weight by (1±fraction) in turn; returns all cases.
 func ScanUnivariatePerturbations(m *EnhancedDataPolicyManager, base map[string]float64, fraction float64) []SensitivityCase {
 	steps := securityExperimentWorkflow
 	n := len(steps)

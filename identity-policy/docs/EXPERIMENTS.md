@@ -16,11 +16,30 @@ cd identity-policy
 go mod tidy
 ```
 
-Detailed Chinese logic notes also exist at repo root of this module (`ANONYMITY_EXPERIMENT_*.md`, `DEANONYMISATION_SIM_*.md`, `PERFORMANCE_TESTING.md`); this file is the concise English entry point aligned with the code.
+Additional experiment notes may exist at the module root (`ANONYMITY_EXPERIMENT_*.md`, `DEANONYMISATION_SIM_*.md`, `PERFORMANCE_TESTING.md`); this file is the concise entry point aligned with the code.
 
 ---
 
-## 0. Prepare identity data (recommended first)
+## 0. Identity protection table (`tab:identity-test-results`)
+
+Paper rows (policy retrieve / Fabric CA register+enroll / on-chain identity mapping) originally need a live Fabric CA + Gateway:
+
+| No. | Case | Live entry (needs Fabric) |
+|-----|------|---------------------------|
+| 1 | Retrieve Identity Protection Policy | `IdentityPolicyManager.GetIdentityPolicy` (off-chain OK) |
+| 2–3 | Fabric CA Registration / Enrollment | `user/fabricCAClient` + `test/fabricCAclient-test.go` |
+| 4 | On-chain Mapping of User Identity | `go run ./cmd/identity_manager` → `SaveUserIdentity` |
+
+**Offline / mocked Fabric** (recommended when no network) — fixed ops 150 / 50 / 50 / 140:
+
+```bash
+cd identity-policy
+go test ./internal/identity_policy -run TestIdentityProtectionTableMock -v -count=1
+```
+
+Source: `internal/identity_policy/identity_protection_table_mock_test.go`.
+
+### Prepare identity data (recommended for anonymity / deanonymisation)
 
 `cmd/identity_manager` seeds / expands the local DB (reviewer pools, publication mirrors for cross-phase checks) and can push identities on-chain:
 

@@ -8,147 +8,147 @@ import (
 	"time"
 )
 
-const manuscriptPayloadBytes = 64 * 1024 // 64 KB，对应论文 Table crypto-latency 大载荷行
+const manuscriptPayloadBytes = 64 * 1024 // 64 KB, corresponding to the large-payload row in paper Table crypto-latency
 
-// PerformanceStats 性能统计结构
+// PerformanceStats performance statistics structure
 type PerformanceStats struct {
-	TotalOps      int           // 总操作次数
-	SuccessOps    int           // 成功次数
-	FailedOps     int           // 失败次数
-	TotalDuration time.Duration // 总耗时
-	MinDuration   time.Duration // 最小耗时
-	MaxDuration   time.Duration // 最大耗时
-	Durations     []time.Duration // 所有操作的耗时记录
+	TotalOps      int           // total operation count
+	SuccessOps    int           // success count
+	FailedOps     int           // failure count
+	TotalDuration time.Duration // total duration
+	MinDuration   time.Duration // min duration
+	MaxDuration   time.Duration // max duration
+	Durations     []time.Duration // duration records for all operations
 }
 
 func main() {
-	fmt.Println("=== 学术出版系统 - 数据保护策略测试与性能评估 ===")
+	fmt.Println("=== Academic Publishing System - Data Protection Policy Testing and Performance Evaluation ===")
 	fmt.Println()
 
-	// 初始化数据保护策略管理器
+	// Initialize data protection policy manager
 	dataPolicyManager := data_policy.NewEnhancedDataPolicyManager()
 
-	// 显示已注册的策略信息
+	// Show registered policy information
 	showRegisteredPolicies()
 
-	// 测试已注册的策略组合
-	fmt.Println("=== 测试已注册的策略组合 ===")
+	// Test Registered Policy Combinations
+	fmt.Println("=== Test Registered Policy Combinations ===")
 	testRegisteredPolicyCombinations(dataPolicyManager)
 
-	// 性能测试
-	fmt.Println("\n=== 性能测试（默认载荷 ~80B）===")
+	// Performance test
+	fmt.Println("\n=== Performance Test (default payload ~80B)===")
 	performanceTest(dataPolicyManager)
 
-	// 64KB 稿件载荷（论文表格：ECDH / SSS）
-	fmt.Println("\n=== 性能测试（64KB 稿件载荷，Enc+Dec 往返）===")
+	// 64KB manuscript payload (paper table: ECDH / SSS)
+	fmt.Println("\n=== Performance Test (64KB manuscript payload, Enc+Dec round-trip)===")
 	performanceTest64KBManuscript(dataPolicyManager)
 
-	// 工作流集成开销（Adaptive vs B1/B2）
-	fmt.Println("\n=== 工作流集成开销测试（8 步剖面，Enc+Dec 累计）===")
+	// Workflow integration overhead (Adaptive vs B1/B2)
+	fmt.Println("\n=== Workflow Integration Overhead Test (8-step profile, Enc+Dec cumulative)===")
 	performanceTestWorkflow(dataPolicyManager)
 
-	// 大规模：参与者数 n 扩展（64KB 稿件）
-	fmt.Println("\n=== 大规模测试（64KB 稿件，n 扩展）===")
+	// Large scale: participant count n scaling (64KB manuscript)
+	fmt.Println("\n=== Scale Test (64KB manuscript, n scaling)===")
 	performanceTestScaleN(dataPolicyManager)
 
-	// 策略获取性能测试
-	fmt.Println("\n=== 策略获取性能测试 ===")
+	// Policy Retrieval Performance Test
+	fmt.Println("\n=== Policy Retrieval Performance Test ===")
 	policyRetrievalPerformanceTest(dataPolicyManager)
 }
 
-// showRegisteredPolicies 显示已注册的策略信息
+// showRegisteredPolicies Show registered policy information
 func showRegisteredPolicies() {
-	fmt.Println("=== 已注册的数据保护策略 ===")
-	fmt.Println("根据 DataPolicyManager.go 中的配置，已注册的策略组合如下：")
+	fmt.Println("=== Registered Data Protection Policies ===")
+	fmt.Println("Based on the configuration in DataPolicyManager.go, registered policy combinations are as follows:")
 	fmt.Println()
-	fmt.Println("提交阶段 (SUBMISSION):")
+	fmt.Println("Submission phase (SUBMISSION):")
 	fmt.Println("  - Manuscript: Level 1 (ECDH), Level 2 (SSS)")
 	fmt.Println("  - Message: Level 1 (ECDH), Level 2 (PRE)")
 	fmt.Println("  - EncryptionKey: Level 1 (PRE)")
 	fmt.Println()
-	fmt.Println("审稿阶段 (REVIEW):")
+	fmt.Println("Review phase (REVIEW):")
 	fmt.Println("  - Manuscript: Level 1 (ECDH), Level 2 (SSS)")
 	fmt.Println("  - SupplementaryData: Level 1 (ECDH), Level 2 (PRE)")
 	fmt.Println("  - Message: Level 1 (ECDH), Level 2 (PRE)")
 	fmt.Println("  - FinalRecommendation: Level 1 (ECDH), Level 2 (PRE), Level 3 (MPC)")
 	fmt.Println("  - EncryptionKey: Level 1 (PRE)")
 	fmt.Println()
-	fmt.Println("出版阶段 (PUBLICATION):")
+	fmt.Println("Publication phase (PUBLICATION):")
 	fmt.Println("  - Manuscript: Level 1 (ECDH), Level 2 (SSS)")
 	fmt.Println("  - Message: Level 0 (Public)")
 	fmt.Println("  - EncryptionKey: Level 1 (PRE)")
 	fmt.Println()
 }
 
-// testRegisteredPolicyCombinations 测试已注册的策略组合
+// testRegisteredPolicyCombinations Test Registered Policy Combinations
 func testRegisteredPolicyCombinations(manager *data_policy.EnhancedDataPolicyManager) {
-	// 根据 DataPolicyManager.go 中注册的策略，定义测试用例
+	// Define test cases based on policies registered in DataPolicyManager.go
 	testCases := []struct {
 		name     string
 		phase    types.PublishingPhase
 		dataType string
 		level    types.DataSecurityLevel
 	}{
-		// 提交阶段
-		{"提交阶段-Manuscript-Level1", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel1},
-		{"提交阶段-Manuscript-Level2", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel2},
-		{"提交阶段-Message-Level1", types.PhaseSubmission, data_policy.DataTypeMessage, types.DataSecLevel1},
-		{"提交阶段-Message-Level2", types.PhaseSubmission, data_policy.DataTypeMessage, types.DataSecLevel2},
-		{"提交阶段-EncryptionKey-Level1", types.PhaseSubmission, data_policy.DataTypeEncryptionKey, types.DataSecLevel1},
+		// Submission phase
+		{"Submission-Manuscript-Level1", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel1},
+		{"Submission-Manuscript-Level2", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel2},
+		{"Submission-Message-Level1", types.PhaseSubmission, data_policy.DataTypeMessage, types.DataSecLevel1},
+		{"Submission-Message-Level2", types.PhaseSubmission, data_policy.DataTypeMessage, types.DataSecLevel2},
+		{"Submission-EncryptionKey-Level1", types.PhaseSubmission, data_policy.DataTypeEncryptionKey, types.DataSecLevel1},
 		
-		// 审稿阶段
-		{"审稿阶段-Manuscript-Level1", types.PhaseReview, data_policy.DataTypeManuscript, types.DataSecLevel1},
-		{"审稿阶段-Manuscript-Level2", types.PhaseReview, data_policy.DataTypeManuscript, types.DataSecLevel2},
-		{"审稿阶段-SupplementaryData-Level1", types.PhaseReview, data_policy.DataTypeSupplementaryData, types.DataSecLevel1},
-		{"审稿阶段-SupplementaryData-Level2", types.PhaseReview, data_policy.DataTypeSupplementaryData, types.DataSecLevel2},
-		{"审稿阶段-Message-Level1", types.PhaseReview, data_policy.DataTypeMessage, types.DataSecLevel1},
-		{"审稿阶段-Message-Level2", types.PhaseReview, data_policy.DataTypeMessage, types.DataSecLevel2},
-		{"审稿阶段-FinalRecommendation-Level1", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel1},
-		{"审稿阶段-FinalRecommendation-Level2", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel2},
-		{"审稿阶段-FinalRecommendation-Level3", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel3},
-		{"审稿阶段-EncryptionKey-Level1", types.PhaseReview, data_policy.DataTypeEncryptionKey, types.DataSecLevel1},
+		// Review phase
+		{"Review-Manuscript-Level1", types.PhaseReview, data_policy.DataTypeManuscript, types.DataSecLevel1},
+		{"Review-Manuscript-Level2", types.PhaseReview, data_policy.DataTypeManuscript, types.DataSecLevel2},
+		{"Review-SupplementaryData-Level1", types.PhaseReview, data_policy.DataTypeSupplementaryData, types.DataSecLevel1},
+		{"Review-SupplementaryData-Level2", types.PhaseReview, data_policy.DataTypeSupplementaryData, types.DataSecLevel2},
+		{"Review-Message-Level1", types.PhaseReview, data_policy.DataTypeMessage, types.DataSecLevel1},
+		{"Review-Message-Level2", types.PhaseReview, data_policy.DataTypeMessage, types.DataSecLevel2},
+		{"Review-FinalRecommendation-Level1", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel1},
+		{"Review-FinalRecommendation-Level2", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel2},
+		{"Review-FinalRecommendation-Level3", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel3},
+		{"Review-EncryptionKey-Level1", types.PhaseReview, data_policy.DataTypeEncryptionKey, types.DataSecLevel1},
 		
-		// 出版阶段
-		{"出版阶段-Manuscript-Level1", types.PhasePublication, data_policy.DataTypeManuscript, types.DataSecLevel1},
-		{"出版阶段-Manuscript-Level2", types.PhasePublication, data_policy.DataTypeManuscript, types.DataSecLevel2},
-		{"出版阶段-Message-Level0", types.PhasePublication, data_policy.DataTypeMessage, types.DataSecLevel0},
-		{"出版阶段-EncryptionKey-Level1", types.PhasePublication, data_policy.DataTypeEncryptionKey, types.DataSecLevel1},
+		// Publication phase
+		{"Publication-Manuscript-Level1", types.PhasePublication, data_policy.DataTypeManuscript, types.DataSecLevel1},
+		{"Publication-Manuscript-Level2", types.PhasePublication, data_policy.DataTypeManuscript, types.DataSecLevel2},
+		{"Publication-Message-Level0", types.PhasePublication, data_policy.DataTypeMessage, types.DataSecLevel0},
+		{"Publication-EncryptionKey-Level1", types.PhasePublication, data_policy.DataTypeEncryptionKey, types.DataSecLevel1},
 	}
 	
 	totalCombinations := len(testCases)
 	successCount := 0
 	failCount := 0
 	
-	fmt.Println("开始测试已注册的策略组合...")
+	fmt.Println("Starting tests for registered policy combinations...")
 	fmt.Println(strings.Repeat("=", 80))
 	
 	for _, testCase := range testCases {
-		// 获取策略
+		// Get policy
 		policy, err := manager.GetEncryptionPolicyWithLevel(testCase.phase, testCase.dataType, testCase.level)
 		
 		if err != nil {
-			fmt.Printf("[失败] %-40s | Error: %v\n", testCase.name, err)
+			fmt.Printf("[FAIL] %-40s | Error: %v\n", testCase.name, err)
 			failCount++
 			continue
 		}
 		
 		policyType := policy.GetPolicyType()
-		fmt.Printf("[成功] %-40s | Policy: %s\n", testCase.name, policyType)
+		fmt.Printf("[OK] %-40s | Policy: %s\n", testCase.name, policyType)
 		successCount++
 	}
 	
 	fmt.Println(strings.Repeat("=", 80))
-	fmt.Printf("\n测试结果统计:\n")
-	fmt.Printf("  总组合数: %d\n", totalCombinations)
-	fmt.Printf("  成功数: %d\n", successCount)
-	fmt.Printf("  失败数: %d\n", failCount)
-	fmt.Printf("  成功率: %.2f%%\n", float64(successCount)/float64(totalCombinations)*100)
+	fmt.Printf("\nTest result statistics:\n")
+	fmt.Printf("  Total combinations: %d\n", totalCombinations)
+	fmt.Printf("  Successes: %d\n", successCount)
+	fmt.Printf("  Failures: %d\n", failCount)
+	fmt.Printf("  Success rate: %.2f%%\n", float64(successCount)/float64(totalCombinations)*100)
 }
 
-// makeTestPayload 生成指定字节的测试载荷；size<=0 时使用默认短字符串（约 80B）。
+// makeTestPayload Generate a test payload of the given size; when size<=0 use the default short string (~80B).
 func makeTestPayload(size int) []byte {
 	if size <= 0 {
-		return []byte("这是一段测试数据，用于性能测试。This is test data for performance testing.")
+		return []byte("This is test data for performance testing.")
 	}
 	payload := make([]byte, size)
 	for i := range payload {
@@ -157,11 +157,11 @@ func makeTestPayload(size int) []byte {
 	return payload
 }
 
-// performanceTest64KBManuscript 64KB 载荷下 ECDH（Level1）与 SSS（Level2）专项测试。
+// performanceTest64KBManuscript Specialized ECDH (Level1) and SSS (Level2) tests under 64KB payload.
 func performanceTest64KBManuscript(manager *data_policy.EnhancedDataPolicyManager) {
 	testData := makeTestPayload(manuscriptPayloadBytes)
 	participants := []string{"participant1", "participant2", "participant3"}
-	fmt.Printf("载荷大小: %d bytes (64 KB)\n", len(testData))
+	fmt.Printf("Payload size: %d bytes (64 KB)\n", len(testData))
 
 	cases := []struct {
 		name       string
@@ -170,20 +170,20 @@ func performanceTest64KBManuscript(manager *data_policy.EnhancedDataPolicyManage
 		level      types.DataSecurityLevel
 		iterations int
 	}{
-		{"64KB-稿件-ECDH-Level1 [ECDH_HKDF]", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel1, 100},
-		{"64KB-稿件-SSS-Level2 [SSS]", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel2, 100},
+		{"64KB-Manuscript-ECDH-Level1 [ECDH_HKDF]", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel1, 100},
+		{"64KB-Manuscript-SSS-Level2 [SSS]", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel2, 100},
 	}
 
 	for _, tc := range cases {
-		fmt.Printf("\n执行测试用例: %s\n", tc.name)
+		fmt.Printf("\nRunning test case: %s\n", tc.name)
 		stats := runPerformanceTest(manager, tc.phase, tc.dataType, tc.level, tc.iterations, testData, participants)
 		printPerformanceReport(tc.name, stats, len(testData))
 	}
 }
 
-// performanceTest 性能测试
+// performanceTest Performance test
 func performanceTest(manager *data_policy.EnhancedDataPolicyManager) {
-	// 测试用例配置
+	// Test case configuration
 	testCases := []struct {
 		name       string
 		phase      types.PublishingPhase
@@ -191,48 +191,48 @@ func performanceTest(manager *data_policy.EnhancedDataPolicyManager) {
 		level      types.DataSecurityLevel
 		iterations int
 	}{
-		{"提交阶段-稿件-Level1", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel1, 100},
-		{"提交阶段-稿件-Level2", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel2, 100},
-		{"提交阶段-消息-Level1", types.PhaseSubmission, data_policy.DataTypeMessage, types.DataSecLevel1, 100},
-		{"提交阶段-消息-Level2", types.PhaseSubmission, data_policy.DataTypeMessage, types.DataSecLevel2, 100},
-		{"提交阶段-密钥-Level1", types.PhaseSubmission, data_policy.DataTypeEncryptionKey, types.DataSecLevel1, 100},
-		{"审稿阶段-稿件-Level1", types.PhaseReview, data_policy.DataTypeManuscript, types.DataSecLevel1, 100},
-		{"审稿阶段-稿件-Level2", types.PhaseReview, data_policy.DataTypeManuscript, types.DataSecLevel2, 100},
-		{"审稿阶段-补充数据-Level1", types.PhaseReview, data_policy.DataTypeSupplementaryData, types.DataSecLevel1, 100},
-		{"审稿阶段-补充数据-Level2", types.PhaseReview, data_policy.DataTypeSupplementaryData, types.DataSecLevel2, 100},
-		{"审稿阶段-消息-Level1", types.PhaseReview, data_policy.DataTypeMessage, types.DataSecLevel1, 100},
-		{"审稿阶段-消息-Level2", types.PhaseReview, data_policy.DataTypeMessage, types.DataSecLevel2, 100},
-		{"审稿阶段-最终建议-Level1", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel1, 100},
-		{"审稿阶段-最终建议-Level2", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel2, 100},
-		{"审稿阶段-最终建议-Level3", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel3, 100},
-		{"审稿阶段-密钥-Level1", types.PhaseReview, data_policy.DataTypeEncryptionKey, types.DataSecLevel1, 100},
-		{"出版阶段-稿件-Level1", types.PhasePublication, data_policy.DataTypeManuscript, types.DataSecLevel1, 100},
-		{"出版阶段-稿件-Level2", types.PhasePublication, data_policy.DataTypeManuscript, types.DataSecLevel2, 100},
-		{"出版阶段-消息-Level0", types.PhasePublication, data_policy.DataTypeMessage, types.DataSecLevel0, 100},
-		{"出版阶段-密钥-Level1", types.PhasePublication, data_policy.DataTypeEncryptionKey, types.DataSecLevel1, 100},
+		{"Submission-Manuscript-Level1", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel1, 100},
+		{"Submission-Manuscript-Level2", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel2, 100},
+		{"Submission-Message-Level1", types.PhaseSubmission, data_policy.DataTypeMessage, types.DataSecLevel1, 100},
+		{"Submission-Message-Level2", types.PhaseSubmission, data_policy.DataTypeMessage, types.DataSecLevel2, 100},
+		{"Submission-Key-Level1", types.PhaseSubmission, data_policy.DataTypeEncryptionKey, types.DataSecLevel1, 100},
+		{"Review-Manuscript-Level1", types.PhaseReview, data_policy.DataTypeManuscript, types.DataSecLevel1, 100},
+		{"Review-Manuscript-Level2", types.PhaseReview, data_policy.DataTypeManuscript, types.DataSecLevel2, 100},
+		{"Review-SupplementaryData-Level1", types.PhaseReview, data_policy.DataTypeSupplementaryData, types.DataSecLevel1, 100},
+		{"Review-SupplementaryData-Level2", types.PhaseReview, data_policy.DataTypeSupplementaryData, types.DataSecLevel2, 100},
+		{"Review-Message-Level1", types.PhaseReview, data_policy.DataTypeMessage, types.DataSecLevel1, 100},
+		{"Review-Message-Level2", types.PhaseReview, data_policy.DataTypeMessage, types.DataSecLevel2, 100},
+		{"Review-FinalRecommendation-Level1", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel1, 100},
+		{"Review-FinalRecommendation-Level2", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel2, 100},
+		{"Review-FinalRecommendation-Level3", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel3, 100},
+		{"Review-Key-Level1", types.PhaseReview, data_policy.DataTypeEncryptionKey, types.DataSecLevel1, 100},
+		{"Publication-Manuscript-Level1", types.PhasePublication, data_policy.DataTypeManuscript, types.DataSecLevel1, 100},
+		{"Publication-Manuscript-Level2", types.PhasePublication, data_policy.DataTypeManuscript, types.DataSecLevel2, 100},
+		{"Publication-Message-Level0", types.PhasePublication, data_policy.DataTypeMessage, types.DataSecLevel0, 100},
+		{"Publication-Key-Level1", types.PhasePublication, data_policy.DataTypeEncryptionKey, types.DataSecLevel1, 100},
 	}
 	
-	// 测试数据（默认短载荷）
+	// Test data (default short payload)
 	testData := makeTestPayload(0)
 	participants := []string{"participant1", "participant2", "participant3"}
 	
-	// 执行所有测试用例
+	// Execute all test cases
 	for _, testCase := range testCases {
-		fmt.Printf("\n执行测试用例: %s\n", testCase.name)
+		fmt.Printf("\nRunning test case: %s\n", testCase.name)
 		stats := runPerformanceTest(manager, testCase.phase, testCase.dataType, testCase.level, 
 			testCase.iterations, testData, participants)
 		printPerformanceReport(testCase.name, stats, len(testData))
 	}
 }
 
-// runPerformanceTest 执行单个性能测试
+// runPerformanceTest Run a single performance test
 func runPerformanceTest(manager *data_policy.EnhancedDataPolicyManager, 
 	phase types.PublishingPhase, dataType string, level types.DataSecurityLevel,
 	iterations int, testData []byte, participants []string) *PerformanceStats {
 	
 	stats := &PerformanceStats{
 		TotalOps:    iterations,
-		MinDuration: time.Hour, // 初始化为一个很大的值
+		MinDuration: time.Hour, // Initialize to a large value
 		MaxDuration: 0,
 		Durations:   make([]time.Duration, 0, iterations),
 	}
@@ -242,21 +242,21 @@ func runPerformanceTest(manager *data_policy.EnhancedDataPolicyManager,
 	for i := 0; i < iterations; i++ {
 		opStart := time.Now()
 		
-		// 获取策略
+		// Get policy
 		policy, err := manager.GetEncryptionPolicyWithLevel(phase, dataType, level)
 		if err != nil {
 			stats.FailedOps++
 			continue
 		}
 		
-		// 加密数据
+		// Encrypt data
 		encryptedData, metadata, err := manager.EncryptDataWithLevel(testData, phase, dataType, participants, level)
 		if err != nil {
 			stats.FailedOps++
 			continue
 		}
 		
-		// 解密数据（使用第一个参与者，使用相同的安全级别）
+		// Decrypt data (use first participant, same security level)
 		if len(participants) > 0 {
 			_, err = manager.DecryptDataWithLevel(encryptedData, metadata, phase, dataType, participants[0], level)
 			if err != nil {
@@ -265,7 +265,7 @@ func runPerformanceTest(manager *data_policy.EnhancedDataPolicyManager,
 			}
 		}
 		
-		// 验证策略类型
+		// Verify policy type
 		policyType := policy.GetPolicyType()
 		if policyType == "" {
 			stats.FailedOps++
@@ -290,7 +290,7 @@ func runPerformanceTest(manager *data_policy.EnhancedDataPolicyManager,
 	return stats
 }
 
-// printPerformanceReport 打印性能测试报告
+// printPerformanceReport Print performance test report
 func printPerformanceReport(testCaseName string, stats *PerformanceStats, payloadBytes int) {
 	successRate := 0.0
 	if stats.TotalOps > 0 {
@@ -306,80 +306,80 @@ func printPerformanceReport(testCaseName string, stats *PerformanceStats, payloa
 		avgDuration = sum / time.Duration(len(stats.Durations))
 	}
 	
-	fmt.Printf("\n【%s】性能测试报告\n", testCaseName)
+	fmt.Printf("\n[%s]Performance Test Report\n", testCaseName)
 	fmt.Println("=============================")
-	fmt.Printf("载荷大小:     %d bytes\n", payloadBytes)
-	fmt.Printf("总操作次数:   %d\n", stats.TotalOps)
-	fmt.Printf("成功次数:     %d\n", stats.SuccessOps)
-	fmt.Printf("失败次数:     %d\n", stats.FailedOps)
-	fmt.Printf("成功率:       %.2f%%\n", successRate)
-	fmt.Println("响应时间统计:")
-	fmt.Printf("  总耗时:     %v\n", stats.TotalDuration)
-	fmt.Printf("  平均耗时:   %v\n", avgDuration)
-	fmt.Printf("  最小耗时:   %v\n", stats.MinDuration)
-	fmt.Printf("  最大耗时:   %v\n", stats.MaxDuration)
-	fmt.Printf("总经过时间:   %v\n", stats.TotalDuration)
+	fmt.Printf("Payload size:     %d bytes\n", payloadBytes)
+	fmt.Printf("total operation count:   %d\n", stats.TotalOps)
+	fmt.Printf("success count:     %d\n", stats.SuccessOps)
+	fmt.Printf("failure count:     %d\n", stats.FailedOps)
+	fmt.Printf("Success rate:       %.2f%%\n", successRate)
+	fmt.Println("Response time statistics:")
+	fmt.Printf("  total duration:     %v\n", stats.TotalDuration)
+	fmt.Printf("  Average duration:   %v\n", avgDuration)
+	fmt.Printf("  min duration:   %v\n", stats.MinDuration)
+	fmt.Printf("  max duration:   %v\n", stats.MaxDuration)
+	fmt.Printf("Total elapsed time:   %v\n", stats.TotalDuration)
 	fmt.Println("=============================")
 }
 
-// policyRetrievalPerformanceTest 策略获取性能测试（所有策略组合合并为一个测试用例）
+// policyRetrievalPerformanceTest Policy retrieval performance test (all policy combinations merged into one test case)
 func policyRetrievalPerformanceTest(manager *data_policy.EnhancedDataPolicyManager) {
-	// 测试用例配置（与加密测试保持一致）
+	// Test case configuration (consistent with encryption tests)
 	testCases := []struct {
 		name     string
 		phase    types.PublishingPhase
 		dataType string
 		level    types.DataSecurityLevel
 	}{
-		{"提交阶段-稿件-Level1", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel1},
-		{"提交阶段-稿件-Level2", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel2},
-		{"提交阶段-消息-Level1", types.PhaseSubmission, data_policy.DataTypeMessage, types.DataSecLevel1},
-		{"提交阶段-消息-Level2", types.PhaseSubmission, data_policy.DataTypeMessage, types.DataSecLevel2},
-		{"提交阶段-密钥-Level1", types.PhaseSubmission, data_policy.DataTypeEncryptionKey, types.DataSecLevel1},
-		{"审稿阶段-稿件-Level1", types.PhaseReview, data_policy.DataTypeManuscript, types.DataSecLevel1},
-		{"审稿阶段-稿件-Level2", types.PhaseReview, data_policy.DataTypeManuscript, types.DataSecLevel2},
-		{"审稿阶段-补充数据-Level1", types.PhaseReview, data_policy.DataTypeSupplementaryData, types.DataSecLevel1},
-		{"审稿阶段-补充数据-Level2", types.PhaseReview, data_policy.DataTypeSupplementaryData, types.DataSecLevel2},
-		{"审稿阶段-消息-Level1", types.PhaseReview, data_policy.DataTypeMessage, types.DataSecLevel1},
-		{"审稿阶段-消息-Level2", types.PhaseReview, data_policy.DataTypeMessage, types.DataSecLevel2},
-		{"审稿阶段-最终建议-Level1", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel1},
-		{"审稿阶段-最终建议-Level2", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel2},
-		{"审稿阶段-最终建议-Level3", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel3},
-		{"审稿阶段-密钥-Level1", types.PhaseReview, data_policy.DataTypeEncryptionKey, types.DataSecLevel1},
-		{"出版阶段-稿件-Level1", types.PhasePublication, data_policy.DataTypeManuscript, types.DataSecLevel1},
-		{"出版阶段-稿件-Level2", types.PhasePublication, data_policy.DataTypeManuscript, types.DataSecLevel2},
-		{"出版阶段-消息-Level0", types.PhasePublication, data_policy.DataTypeMessage, types.DataSecLevel0},
-		{"出版阶段-密钥-Level1", types.PhasePublication, data_policy.DataTypeEncryptionKey, types.DataSecLevel1},
+		{"Submission-Manuscript-Level1", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel1},
+		{"Submission-Manuscript-Level2", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel2},
+		{"Submission-Message-Level1", types.PhaseSubmission, data_policy.DataTypeMessage, types.DataSecLevel1},
+		{"Submission-Message-Level2", types.PhaseSubmission, data_policy.DataTypeMessage, types.DataSecLevel2},
+		{"Submission-Key-Level1", types.PhaseSubmission, data_policy.DataTypeEncryptionKey, types.DataSecLevel1},
+		{"Review-Manuscript-Level1", types.PhaseReview, data_policy.DataTypeManuscript, types.DataSecLevel1},
+		{"Review-Manuscript-Level2", types.PhaseReview, data_policy.DataTypeManuscript, types.DataSecLevel2},
+		{"Review-SupplementaryData-Level1", types.PhaseReview, data_policy.DataTypeSupplementaryData, types.DataSecLevel1},
+		{"Review-SupplementaryData-Level2", types.PhaseReview, data_policy.DataTypeSupplementaryData, types.DataSecLevel2},
+		{"Review-Message-Level1", types.PhaseReview, data_policy.DataTypeMessage, types.DataSecLevel1},
+		{"Review-Message-Level2", types.PhaseReview, data_policy.DataTypeMessage, types.DataSecLevel2},
+		{"Review-FinalRecommendation-Level1", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel1},
+		{"Review-FinalRecommendation-Level2", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel2},
+		{"Review-FinalRecommendation-Level3", types.PhaseReview, data_policy.DataTypeFinalRecommendation, types.DataSecLevel3},
+		{"Review-Key-Level1", types.PhaseReview, data_policy.DataTypeEncryptionKey, types.DataSecLevel1},
+		{"Publication-Manuscript-Level1", types.PhasePublication, data_policy.DataTypeManuscript, types.DataSecLevel1},
+		{"Publication-Manuscript-Level2", types.PhasePublication, data_policy.DataTypeManuscript, types.DataSecLevel2},
+		{"Publication-Message-Level0", types.PhasePublication, data_policy.DataTypeMessage, types.DataSecLevel0},
+		{"Publication-Key-Level1", types.PhasePublication, data_policy.DataTypeEncryptionKey, types.DataSecLevel1},
 	}
 	
-	// 每个策略组合的迭代次数
+	// Iterations per policy combination
 	iterationsPerCase := 100
 	
-	// 初始化统计信息
+	// Initialize statistics
 	stats := &PerformanceStats{
 		TotalOps:    len(testCases) * iterationsPerCase,
-		MinDuration: time.Hour, // 初始化为一个很大的值
+		MinDuration: time.Hour, // Initialize to a large value
 		MaxDuration: 0,
 		Durations:   make([]time.Duration, 0, len(testCases)*iterationsPerCase),
 	}
 	
 	totalStartTime := time.Now()
 	
-	fmt.Printf("执行策略获取性能测试（共 %d 个策略组合，每个组合 %d 次迭代）...\n", len(testCases), iterationsPerCase)
+	fmt.Printf("Running policy retrieval performance test (%d policy combinations, %d iterations each)...\n", len(testCases), iterationsPerCase)
 	
-	// 遍历所有测试用例，执行策略获取操作
+	// Iterate all test cases and perform policy retrieval
 	for _, testCase := range testCases {
 		for i := 0; i < iterationsPerCase; i++ {
 			opStart := time.Now()
 			
-			// 获取策略
+			// Get policy
 			policy, err := manager.GetEncryptionPolicyWithLevel(testCase.phase, testCase.dataType, testCase.level)
 			if err != nil {
 				stats.FailedOps++
 				continue
 			}
 			
-			// 验证策略类型
+			// Verify policy type
 			policyType := policy.GetPolicyType()
 			if policyType == "" {
 				stats.FailedOps++
@@ -402,11 +402,11 @@ func policyRetrievalPerformanceTest(manager *data_policy.EnhancedDataPolicyManag
 	
 	stats.TotalDuration = time.Since(totalStartTime)
 	
-	// 打印统一的性能报告
-	printPerformanceReport("策略获取性能测试（所有策略组合）", stats, 0)
+	// Print unified performance report
+	printPerformanceReport("Policy Retrieval Performance Test (all policy combinations)", stats, 0)
 }
 
-// securityWorkflowStep 8 步安全实验剖面中的一步（与 internal/data_policy/security_experiment_workflow.go 一致）。
+// securityWorkflowStep One step in the 8-step security experiment profile (consistent with internal/data_policy/security_experiment_workflow.go).
 type securityWorkflowStep struct {
 	phase    types.PublishingPhase
 	dataType string
@@ -426,7 +426,7 @@ func securityExperimentWorkflowSteps() []securityWorkflowStep {
 	}
 }
 
-// workflowPerfMode 工作流性能测试模式（与 security_experiment_test 基线 B1/B2 对齐）。
+// workflowPerfMode Workflow performance test mode (aligned with security_experiment_test baselines B1/B2).
 type workflowPerfMode int
 
 const (
@@ -454,7 +454,7 @@ func avgDuration(durations []time.Duration) time.Duration {
 	return sum / time.Duration(len(durations))
 }
 
-// resolveWorkflowEncParams 将 workflow 一步映射为 Enc+Dec 使用的 (phase, dataType, level)。
+// resolveWorkflowEncParams Map one workflow step to the (phase, dataType, level) used for Enc+Dec.
 func resolveWorkflowEncParams(step securityWorkflowStep, mode workflowPerfMode) (types.PublishingPhase, string, types.DataSecurityLevel) {
 	switch mode {
 	case workflowModeAdaptive:
@@ -462,7 +462,7 @@ func resolveWorkflowEncParams(step securityWorkflowStep, mode workflowPerfMode) 
 	case workflowModeB2PhaseStaticL1:
 		return step.phase, step.dataType, types.DataSecLevel1
 	case workflowModeB1UniformECDH:
-		// 出版阶段 Message 仅注册 PUBLIC；均匀 ECDH 基线改用提交阶段 Message L1。
+		// Publication-phase Message only registers PUBLIC; uniform ECDH baseline uses Submission-phase Message L1 instead.
 		if step.phase == types.PhasePublication && step.dataType == data_policy.DataTypeMessage {
 			return types.PhaseSubmission, step.dataType, types.DataSecLevel1
 		}
@@ -472,7 +472,7 @@ func resolveWorkflowEncParams(step securityWorkflowStep, mode workflowPerfMode) 
 	}
 }
 
-// runSingleEncDecRoundTrip 单次 Enc+Dec 往返；成功返回耗时，失败返回 error。
+// runSingleEncDecRoundTrip Single Enc+Dec round-trip; return duration on success, error on failure.
 func runSingleEncDecRoundTrip(manager *data_policy.EnhancedDataPolicyManager,
 	phase types.PublishingPhase, dataType string, level types.DataSecurityLevel,
 	testData []byte, participants []string) (time.Duration, error) {
@@ -505,7 +505,7 @@ func runSingleEncDecRoundTrip(manager *data_policy.EnhancedDataPolicyManager,
 	return time.Since(start), nil
 }
 
-// runWorkflowOnce 执行完整 8 步 workflow 一次，返回各步耗时之和。
+// runWorkflowOnce Run a full 8-step workflow once; return sum of step durations.
 func runWorkflowOnce(manager *data_policy.EnhancedDataPolicyManager,
 	steps []securityWorkflowStep, mode workflowPerfMode,
 	testData []byte, participants []string) (time.Duration, error) {
@@ -522,7 +522,7 @@ func runWorkflowOnce(manager *data_policy.EnhancedDataPolicyManager,
 	return total, nil
 }
 
-// runWorkflowBenchmark 重复执行 workflow iterations 次。
+// runWorkflowBenchmark Repeat the workflow iterations times.
 func runWorkflowBenchmark(manager *data_policy.EnhancedDataPolicyManager,
 	steps []securityWorkflowStep, mode workflowPerfMode,
 	iterations int, testData []byte, participants []string) *PerformanceStats {
@@ -537,7 +537,7 @@ func runWorkflowBenchmark(manager *data_policy.EnhancedDataPolicyManager,
 		d, err := runWorkflowOnce(manager, steps, mode, testData, participants)
 		if err != nil {
 			stats.FailedOps++
-			fmt.Printf("  [失败] iteration %d: %v\n", i+1, err)
+			fmt.Printf("  [FAIL] iteration %d: %v\n", i+1, err)
 			continue
 		}
 		stats.Durations = append(stats.Durations, d)
@@ -553,7 +553,7 @@ func runWorkflowBenchmark(manager *data_policy.EnhancedDataPolicyManager,
 	return stats
 }
 
-// performanceTestWorkflow 8 步 workflow 累计 Enc+Dec：Adaptive vs B1 vs B2。
+// performanceTestWorkflow 8-step workflow cumulative Enc+Dec: Adaptive vs B1 vs B2.
 func performanceTestWorkflow(manager *data_policy.EnhancedDataPolicyManager) {
 	steps := securityExperimentWorkflowSteps()
 	testData := makeTestPayload(0)
@@ -564,12 +564,12 @@ func performanceTestWorkflow(manager *data_policy.EnhancedDataPolicyManager) {
 		name string
 		mode workflowPerfMode
 	}{
-		{"Adaptive（自适应 8 步剖面）", workflowModeAdaptive},
-		{"B1（均匀 ECDH，全程 Level1）", workflowModeB1UniformECDH},
-		{"B2（阶段静态 Level1）", workflowModeB2PhaseStaticL1},
+		{"Adaptive (adaptive 8-step profile)", workflowModeAdaptive},
+		{"B1 (uniform ECDH, Level1 throughout)", workflowModeB1UniformECDH},
+		{"B2 (phase-static Level1)", workflowModeB2PhaseStaticL1},
 	}
 
-	fmt.Printf("载荷: %d bytes | 参与者 n=3 | 每模式 %d 次完整 workflow\n", len(testData), iterations)
+	fmt.Printf("Payload: %d bytes | participants n=3 | %d full workflows per mode\n", len(testData), iterations)
 	fmt.Println(strings.Repeat("-", 80))
 
 	var adaptiveMean time.Duration
@@ -579,19 +579,19 @@ func performanceTestWorkflow(manager *data_policy.EnhancedDataPolicyManager) {
 		if m.mode == workflowModeAdaptive {
 			adaptiveMean = mean
 		}
-		fmt.Printf("%-32s | 成功 %d/%d | T_wf mean: %v (%.3f ms) | min: %v | max: %v\n",
+		fmt.Printf("%-32s | OK %d/%d | T_wf mean: %v (%.3f ms) | min: %v | max: %v\n",
 			m.name, stats.SuccessOps, stats.TotalOps, mean, float64(mean)/float64(time.Millisecond),
 			stats.MinDuration, stats.MaxDuration)
 	}
 
 	fmt.Println(strings.Repeat("-", 80))
-	fmt.Println("论文 Table integration-overhead-min (a) 填入 T_wf mean (ms) 列")
+	fmt.Println("Paper Table integration-overhead-min (a): fill T_wf mean (ms) column")
 	if adaptiveMean > 0 {
-		fmt.Printf("Adaptive 相对 B1 增量 ΔT_int = T_adap - T_B1（负值表示自适应链下更省）\n")
+		fmt.Printf("Adaptive vs B1 delta ΔT_int = T_adap - T_B1 (negative means adaptive off-chain is cheaper)\n")
 	}
 }
 
-// performanceTestScaleN 64KB 稿件 Enc+Dec 随参与者数 n 扩展（ECDH L1 / SSS L2）。
+// performanceTestScaleN 64KB manuscript Enc+Dec scaling with participant count n (ECDH L1 / SSS L2).
 func performanceTestScaleN(manager *data_policy.EnhancedDataPolicyManager) {
 	testData := makeTestPayload(manuscriptPayloadBytes)
 	const iterations = 100
@@ -606,7 +606,7 @@ func performanceTestScaleN(manager *data_policy.EnhancedDataPolicyManager) {
 		{"SSS [64KB Manuscript L2]", types.PhaseSubmission, data_policy.DataTypeManuscript, types.DataSecLevel2},
 	}
 
-	fmt.Printf("载荷: %d bytes (64 KB) | 每配置 %d 次 Enc+Dec\n", len(testData), iterations)
+	fmt.Printf("Payload: %d bytes (64 KB) | %d Enc+Dec per config\n", len(testData), iterations)
 	fmt.Println(strings.Repeat("-", 80))
 	fmt.Printf("%-28s | n=3 (ms) | n=5 (ms) | n=7 (ms)\n", "Primitive")
 
@@ -622,5 +622,5 @@ func performanceTestScaleN(manager *data_policy.EnhancedDataPolicyManager) {
 	}
 
 	fmt.Println(strings.Repeat("-", 80))
-	fmt.Println("论文 Table integration-overhead-min (b) 填入 ECDH / SSS 行")
+	fmt.Println("Paper Table integration-overhead-min (b): fill ECDH / SSS rows")
 }

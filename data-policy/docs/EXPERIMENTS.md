@@ -51,7 +51,7 @@ steps := data_policy.SecurityExperimentWorkflowSteps()
 
 ---
 
-## 2. Attack-surface rubric export
+## 2. Attack-surface rubric
 
 Compares baselines **B1** (uniform ECDH), **B2** (phase-static), and **Adaptive** on qualitative attack vectors under the 8-step workflow (`attack_surface_rubric.go`):
 
@@ -64,13 +64,10 @@ Compares baselines **B1** (uniform ECDH), **B2** (phase-static), and **Adaptive*
 
 ```bash
 cd data-policy
-go run ./cmd/rubric_export -out ./docs/rubric_output
+go test ./internal/data_policy -run "AttackSurface|FormatAttackSurface" -v -count=1
 ```
 
-| Output | Content |
-|--------|---------|
-| `docs/rubric_output/attack_surface_rubric.tex` | LaTeX tables (attack surface + legacy confidentiality weights) |
-| `docs/rubric_output/attack_surface_rubric_summary.txt` | Mitigation totals / exposure index / ordering check |
+Results are printed to the test log via `FormatAttackSurfaceReport` / `FormatLegacyRubricWeights` (no LaTeX tables).
 
 Related tests: `attack_surface_rubric_test.go`, `rubric_sensitivity_test.go`.
 
@@ -103,7 +100,25 @@ go test ./cmd/data_manager/ -count=1
 
 ---
 
-## 4. On-chain encryption workflow (optional Fabric)
+## 4. Data protection table (`tab:data-test-results`)
+
+Paper rows (off-chain Enc/Dec + on-chain Store/Get + E2E) originally come from the Fabric demo:
+
+```bash
+cd data-policy
+go run -tags encryption_chain ./cmd/data_manager   # needs live Fabric + academicPublishing
+```
+
+**Offline / mocked Fabric** (recommended when no network) — 100 iterations × 5 cases, in-memory ledger for Store/Get:
+
+```bash
+cd data-policy
+go test ./internal/data_policy -run TestDataProtectionTableMock -v -count=1
+```
+
+Source: `internal/data_policy/data_protection_table_mock_test.go`.
+
+### On-chain encryption workflow (optional Fabric)
 
 Build-tagged chain demo (`cmd/data_manager/encryption_chain.go`, tag `encryption_chain`):
 
@@ -151,7 +166,7 @@ Workload scenarios (see [../caliper-workspace/README.md](../caliper-workspace/RE
 | Claim | Artefact / command |
 |-------|--------------------|
 | Adaptive DAPP selects stronger schemes on sensitive steps | Security workflow tests + adaptive YAML |
-| Adaptive reduces attack-surface vs B1/B2 | `cmd/rubric_export` TeX / summary |
+| Adaptive reduces attack-surface vs B1/B2 | `go test ./internal/data_policy -run AttackSurface -v` |
 | Crypto latency acceptable at manuscript size | `cmd/data_manager` 64 KB + scale-\(n\) |
 | On-chain store/query throughput | Caliper reports from `caliper-workspace` |
 

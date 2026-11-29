@@ -7,7 +7,7 @@ import (
 	"github.com/tap-thesis/privacy-protection-data/pkg/types"
 )
 
-// BaselineProfile 对比剖面：B1 均匀 ECDH、B2 阶段静态、Adaptive 自适应 IAPP+DAPP。
+// BaselineProfile Comparison profiles: B1 uniform ECDH, B2 phase-static, Adaptive IAPP+DAPP.
 type BaselineProfile string
 
 const (
@@ -16,7 +16,7 @@ const (
 	ProfileAdaptive       BaselineProfile = "Adaptive"
 )
 
-// AttackVectorID 固定八步工作流下的定性攻击向量标识。
+// AttackVectorID qualitative attack-vector IDs under the fixed eight-step workflow.
 type AttackVectorID string
 
 const (
@@ -26,21 +26,21 @@ const (
 	AttackPREDelegate         AttackVectorID = "pre_delegate"
 )
 
-// AttackSurfaceEntry 单条攻击面的定性描述与定量缓解分（1=最差，5=最佳；0=不适用）。
+// AttackSurfaceEntry one attack-surface entry: qualitative notes plus mitigation score (1=worst, 5=best; 0=N/A).
 type AttackSurfaceEntry struct {
 	ID           AttackVectorID
-	Vector       string // 论文表头 Attack Vector
+	Vector       string // paper table header: Attack Vector
 	B1Qual       string
 	B2Qual       string
 	AdaptiveQual string
-	B1Score      float64 // 0 = N/A，不参与加总
+	B1Score      float64 // 0 = N/A, excluded from totals
 	B2Score      float64
 	AdaptiveScore float64
 	Notes        string
 }
 
-// DefaultAttackSurfaceRubric 八步工作流下的攻击面 rubric（定性 + 定量）。
-// 定量分用于与既有 DefaultRubricWeights 敏感性实验并列，不构成比特级安全证明。
+// DefaultAttackSurfaceRubric attack-surface rubric under the eight-step workflow (qualitative + quantitative).
+// Quantitative scores sit alongside DefaultRubricWeights sensitivity experiments; not a bit-level security proof.
 func DefaultAttackSurfaceRubric() []AttackSurfaceEntry {
 	return []AttackSurfaceEntry{
 		{
@@ -52,7 +52,7 @@ func DefaultAttackSurfaceRubric() []AttackSurfaceEntry {
 			B1Score:      1.0,
 			B2Score:      1.0,
 			AdaptiveScore: 3.0,
-			Notes:        "Adaptive 分阶段密钥与级别升级缩小 blast radius",
+			Notes:        "Adaptive per-phase keys and level upgrades shrink blast radius",
 		},
 		{
 			ID:           AttackReviewerCollusion,
@@ -63,7 +63,7 @@ func DefaultAttackSurfaceRubric() []AttackSurfaceEntry {
 			B1Score:      1.0,
 			B2Score:      1.0,
 			AdaptiveScore: 4.0,
-			Notes:        "REVIEW 稿件/建议步启用 SSS/MPC 阈值体制",
+			Notes:        "REVIEW manuscript/recommendation steps enable SSS/MPC threshold schemes",
 		},
 		{
 			ID:           AttackInsiderEditor,
@@ -74,7 +74,7 @@ func DefaultAttackSurfaceRubric() []AttackSurfaceEntry {
 			B1Score:      1.0,
 			B2Score:      1.0,
 			AdaptiveScore: 5.0,
-			Notes:        "IAPP 双盲审稿下作者/审稿人伪名或匿名",
+			Notes:        "IAPP double-blind review: author/reviewer pseudonym or anonymous",
 		},
 		{
 			ID:           AttackPREDelegate,
@@ -85,12 +85,12 @@ func DefaultAttackSurfaceRubric() []AttackSurfaceEntry {
 			B1Score:      0.0,
 			B2Score:      0.0,
 			AdaptiveScore: 3.0,
-			Notes:        "仅 Adaptive 暴露 PRE 面；B1/B2 无代理面故 N/A",
+			Notes:        "Only Adaptive exposes a PRE surface; B1/B2 have no proxy surface (N/A)",
 		},
 	}
 }
 
-// SumAttackSurfaceScore 对指定剖面求缓解分总和（跳过 N/A 即 score=0 项）。
+// SumAttackSurfaceScore sums mitigation scores for a profile (skips N/A where score=0).
 func SumAttackSurfaceScore(entries []AttackSurfaceEntry, profile BaselineProfile) float64 {
 	var total float64
 	for _, e := range entries {
@@ -106,7 +106,7 @@ func SumAttackSurfaceScore(entries []AttackSurfaceEntry, profile BaselineProfile
 	return total
 }
 
-// SumSharedAttackSurfaceScore 仅对 B1/B2/Adaptive 均适用的攻击向量求和（排除 PRE _delegate）。
+// SumSharedAttackSurfaceScore sums only attack vectors applicable to B1/B2/Adaptive (excludes PRE _delegate).
 func SumSharedAttackSurfaceScore(entries []AttackSurfaceEntry, profile BaselineProfile) float64 {
 	var total float64
 	for _, e := range entries {
@@ -125,25 +125,25 @@ func SumSharedAttackSurfaceScore(entries []AttackSurfaceEntry, profile BaselineP
 	return total
 }
 
-// AttackSurfaceOrderingHolds Adaptive 攻击面缓解分是否同时严格大于 B1 与 B2。
+// AttackSurfaceOrderingHolds whether Adaptive attack-surface mitigation is strictly greater than both B1 and B2.
 func AttackSurfaceOrderingHolds(adaptive, b1, b2 float64) bool {
 	return adaptive > b1 && adaptive > b2
 }
 
-// PolicyAttackMitigationWeights 策略类型对攻击面的边际缓解贡献（与保密强度 rubric 正交维度）。
-// 用于八步工作流上解释「为何 Adaptive 剖面在攻击面维度得分更高」。
+// PolicyAttackMitigationWeights marginal attack-surface mitigation by policy type (orthogonal to confidentiality rubric).
+// explains why the Adaptive profile scores higher on attack-surface along the eight-step workflow.
 func PolicyAttackMitigationWeights() map[string]float64 {
 	return map[string]float64{
-		"ECDH_HKDF":           1.0, // 基线：单点密钥暴露面大
-		"SSS":                 2.5, // 阈值化，抑制审稿人串谋
-		"PROXY_REENCRYPTION": 1.8, // 功能性换取委托攻击面
-		"MPC":                 3.0, // 最终建议强隔离
-		"PUBLIC":              0.5, // 刻意公开面
+		"ECDH_HKDF":           1.0, // baseline: large single-point key exposure
+		"SSS":                 2.5, // thresholding reduces reviewer collusion
+		"PROXY_REENCRYPTION": 1.8, // functionality traded for delegation attack surface
+		"MPC":                 3.0, // strong isolation for final recommendations
+		"PUBLIC":              0.5, // intentional public surface
 	}
 }
 
-// SumWorkflowAttackExposure 沿八步工作流累计「暴露度」= Σ(5 - mitigation(policy))，越低越好。
-// 与 SumAdaptiveRubric（保密强度越高越好）互补：本函数从攻击面视角衡量残余暴露。
+// SumWorkflowAttackExposure accumulates exposure along the eight-step workflow = Σ(5 - mitigation(policy)); lower is better.
+// complements SumAdaptiveRubric (higher confidentiality is better): this measures residual exposure from an attack-surface view.
 func SumWorkflowAttackExposure(steps []workflowStep, profile BaselineProfile, m *EnhancedDataPolicyManager) float64 {
 	mit := PolicyAttackMitigationWeights()
 	var exposure float64
@@ -180,7 +180,7 @@ func policyTypeForProfile(s workflowStep, profile BaselineProfile, m *EnhancedDa
 	}
 }
 
-// AttackSurfaceReport 论文/导出用汇总。
+// AttackSurfaceReport summary for paper / export.
 type AttackSurfaceReport struct {
 	Entries           []AttackSurfaceEntry
 	B1Total           float64
@@ -196,7 +196,7 @@ type AttackSurfaceReport struct {
 	WorkflowStepCount int
 }
 
-// BuildAttackSurfaceReport 生成固定八步工作流下的攻击面 rubric 报告。
+// BuildAttackSurfaceReport builds the attack-surface rubric report for the fixed eight-step workflow.
 func BuildAttackSurfaceReport(m *EnhancedDataPolicyManager) AttackSurfaceReport {
 	entries := DefaultAttackSurfaceRubric()
 	steps := securityExperimentWorkflow
@@ -219,36 +219,31 @@ func BuildAttackSurfaceReport(m *EnhancedDataPolicyManager) AttackSurfaceReport 
 	}
 }
 
-// ExportAttackSurfaceLaTeX 导出论文用 LaTeX（定性攻击面对比表 + 定量 rubric 表）。
-func ExportAttackSurfaceLaTeX(report AttackSurfaceReport) string {
+// FormatAttackSurfaceReport prints qualitative + quantitative attack-surface results (no LaTeX).
+func FormatAttackSurfaceReport(report AttackSurfaceReport) string {
 	var b strings.Builder
-	b.WriteString("% Attack-surface rubric — auto-generated\n")
-	b.WriteString("\\begin{table}[htbp]\n\\centering\n")
-	b.WriteString("\\caption{Qualitative attack surface comparison under the fixed eight-step workflow.}\n")
-	b.WriteString("\\label{tab:attack-surface-qualitative}\n")
-	b.WriteString("\\small\n\\begin{tabular}{p{0.28\\linewidth}p{0.20\\linewidth}p{0.20\\linewidth}p{0.22\\linewidth}}\n\\hline\n")
-	b.WriteString("Attack Vector & B1 (Uniform ECDH) & B2 (Phase-Static) & Adaptive \\\\\n\\hline\n")
+	b.WriteString("=== Attack-surface rubric results ===\n")
+	b.WriteString("--- Qualitative ---\n")
+	b.WriteString(fmt.Sprintf("%-22s | %-28s | %-28s | %s\n",
+		"Attack Vector", "B1 (Uniform ECDH)", "B2 (Phase-Static)", "Adaptive"))
 	for _, e := range report.Entries {
-		b.WriteString(fmt.Sprintf("%s & %s & %s & %s \\\\\n",
-			texEscapeAS(e.Vector), texEscapeAS(e.B1Qual), texEscapeAS(e.B2Qual), texEscapeAS(e.AdaptiveQual)))
+		b.WriteString(fmt.Sprintf("%-22s | %-28s | %-28s | %s\n",
+			string(e.Vector), e.B1Qual, e.B2Qual, e.AdaptiveQual))
 	}
-	b.WriteString("\\hline\n\\end{tabular}\n\\end{table}\n\n")
-
-	b.WriteString("\\begin{table}[htbp]\n\\centering\n")
-	b.WriteString("\\caption{Quantitative attack-surface mitigation rubric (higher is better; N/A scored as 0).}\n")
-	b.WriteString("\\label{tab:attack-surface-quantitative}\n")
-	b.WriteString("\\begin{tabular}{lccc}\n\\hline\n")
-	b.WriteString("Attack Vector & B1 & B2 & Adaptive \\\\\n\\hline\n")
+	b.WriteString("--- Quantitative (higher better; N/A=0) ---\n")
+	b.WriteString(fmt.Sprintf("%-22s | %6s | %6s | %8s\n", "Attack Vector", "B1", "B2", "Adaptive"))
 	for _, e := range report.Entries {
-		b.WriteString(fmt.Sprintf("%s & %s & %s & %s \\\\\n",
-			texEscapeAS(e.Vector), scoreCellAS(e.B1Score), scoreCellAS(e.B2Score), scoreCellAS(e.AdaptiveScore)))
+		b.WriteString(fmt.Sprintf("%-22s | %6s | %6s | %8s\n",
+			string(e.Vector), scoreCellAS(e.B1Score), scoreCellAS(e.B2Score), scoreCellAS(e.AdaptiveScore)))
 	}
-	b.WriteString("\\hline\n")
-	b.WriteString(fmt.Sprintf("Total (all vectors) & %.0f & %.0f & %.0f \\\\\n", report.B1Total, report.B2Total, report.AdaptiveTotal))
-	b.WriteString(fmt.Sprintf("Total (shared vectors) & %.0f & %.0f & %.0f \\\\\n", report.B1Shared, report.B2Shared, report.AdaptiveShared))
-	b.WriteString(fmt.Sprintf("Workflow exposure index ($\\downarrow$) & %.1f & %.1f & %.1f \\\\\n",
+	b.WriteString(fmt.Sprintf("Total (all vectors)     | %6.0f | %6.0f | %8.0f\n",
+		report.B1Total, report.B2Total, report.AdaptiveTotal))
+	b.WriteString(fmt.Sprintf("Total (shared vectors)  | %6.0f | %6.0f | %8.0f\n",
+		report.B1Shared, report.B2Shared, report.AdaptiveShared))
+	b.WriteString(fmt.Sprintf("Workflow exposure (↓)   | %6.1f | %6.1f | %8.1f\n",
 		report.B1Exposure, report.B2Exposure, report.AdaptiveExposure))
-	b.WriteString("\\hline\n\\end{tabular}\n\\end{table}\n")
+	b.WriteString(fmt.Sprintf("Ordering Adaptive>B1,B2: %v | steps=%d\n",
+		report.OrderingHolds, report.WorkflowStepCount))
 	return b.String()
 }
 
@@ -259,25 +254,16 @@ func scoreCellAS(s float64) string {
 	return fmt.Sprintf("%.0f", s)
 }
 
-func texEscapeAS(s string) string {
-	r := strings.NewReplacer("_", "\\_", "&", "\\&", "%", "\\%")
-	return r.Replace(s)
-}
-
-// ExportLegacyRubricLaTeX 保留既有保密强度 rubric 权重表（论文原有表格）。
-func ExportLegacyRubricLaTeX(w map[string]float64) string {
+// FormatLegacyRubricWeights prints confidentiality rubric weights (no LaTeX).
+func FormatLegacyRubricWeights(w map[string]float64) string {
 	if w == nil {
 		w = DefaultRubricWeights()
 	}
 	var b strings.Builder
-	b.WriteString("\\begin{table}[htbp]\n\\centering\n")
-	b.WriteString("\\caption{Legacy confidentiality rubric weights (unchanged; sensitivity analysis in \\S\\ref{sec:rubric-sensitivity}).}\n")
-	b.WriteString("\\label{tab:legacy-rubric-weights}\n")
-	b.WriteString("\\begin{tabular}{lc}\n\\hline\n")
-	b.WriteString("Policy Type & Weight \\\\\n\\hline\n")
+	b.WriteString("=== Legacy confidentiality rubric weights ===\n")
+	b.WriteString(fmt.Sprintf("%-20s | %s\n", "Policy Type", "Weight"))
 	for _, k := range RubricPolicyKeys {
-		b.WriteString(fmt.Sprintf("%s & %.1f \\\\\n", texEscapeAS(k), w[k]))
+		b.WriteString(fmt.Sprintf("%-20s | %.1f\n", k, w[k]))
 	}
-	b.WriteString("\\hline\n\\end{tabular}\n\\end{table}\n")
 	return b.String()
 }

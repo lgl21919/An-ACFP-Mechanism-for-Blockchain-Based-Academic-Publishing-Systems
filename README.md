@@ -5,144 +5,142 @@ This repository contains the **user-identity security** and **data-protection** 
 1. **Research on Blockchain-Intelligence-Driven Metaverse Modeling, Collaboration, and Decision-Making Technologies**
 2. **Research on Key Technologies of Federated Large Models for Transportation Governance Based on Decentralized Autonomous Organizations (DAOs)**
 
-The code covers **off-chain applications**, **on-chain chaincode pointers**, the **ACFP mechanism** (adaptive context-aware identity and data policies), **security verification cases**, and **functional / performance test cases**.
+ACFP implements a two-stage adaptive privacy pipeline:
 
-## Correspondence to the papers
+1. **Context-Awareness Module** — \(\mathcal{C} = (s, m, r, d, l)\)
+2. **Logical Reasoning Engine** — \(\text{Policy} = f(\mathcal{C}) \rightarrow \{\text{IAPP}, \text{DAPP}\}\)
 
-ACFP implements a two-stage adaptive privacy pipeline used in consortium-chain academic-publishing and related DAO/governance workflows:
-
-1. **Context-Awareness Module** — captures a workflow state vector \(\mathcal{C} = (s, m, r, d, l)\) (phase, role, review mode, data type, security level).
-2. **Logical Reasoning Engine** — maps \(\mathcal{C}\) to identity and encryption strategies:
-
-\[
-\text{Policy} = f(s, m, r, d, l) \rightarrow \{\text{IAPP\_Strategy}, \text{DAPP\_Strategy}\}
-\]
-
-| Paper topic | What this repo provides |
-|-------------|-------------------------|
-| Identity security (IAPP / \(\Pi_{\mathrm{id}}\)) | Phase-aware real / pseudonymous / anonymous identities, anonymity and de-anonymisation experiments |
-| Data security (DAPP / \(\Pi_{\mathrm{data}}\)) | ECDH, SSS, PRE, and MPC encryption selection, security experiments, Caliper benchmarks |
-| Adaptive ACFP mechanism | Declarative YAML rule base, UC-style verification, adaptive vs. static comparison |
-| Consortium-chain (Hyperledger Fabric) | Off-chain Go clients, chaincode deployment notes, on-chain policy storage |
-
-The declarative rule base is `adaptive/config/adaptive_rules.yaml` (override with `ADAPTIVE_RULES_PATH`). Updating the YAML changes IAPP/DAPP behaviour **without redeploying chaincode**.
-
-<<<<<<< HEAD
-Further design notes: [adaptive/README.md](./adaptive/README.md), [adaptive/docs/UC_ADAPTIVE.md](./adaptive/docs/UC_ADAPTIVE.md), [adaptive/docs/THESIS_ADAPTIVE_EXPERIMENTS.md](./adaptive/docs/THESIS_ADAPTIVE_EXPERIMENTS.md).
-=======
-Further design notes: [adaptive/README.md](./adaptive/README.md), [adaptive/docs/ARCHITECTURE.md](./adaptive/docs/ARCHITECTURE.md), [adaptive/docs/UC_AND_VERIFICATION.md](./adaptive/docs/UC_AND_VERIFICATION.md), [adaptive/docs/EXPERIMENTS.md](./adaptive/docs/EXPERIMENTS.md).
->>>>>>> ea3a359 (Git: Use Editor As Commit Input)
+Rule base: [`adaptive/config/adaptive_rules.yaml`](./adaptive/config/adaptive_rules.yaml) (override with `ADAPTIVE_RULES_PATH`; no chaincode redeploy).
 
 ## Repository layout
 
-| Directory | Role | Typical entry points |
-|-----------|------|----------------------|
-| `adaptive/` | **ACFP mechanism**: context capture, logical reasoning, UC verification, identity/crypto scheme stubs, adaptive benchmarks | `pkg/context`, `pkg/reasoning`, `pkg/uc`, `cmd/uc_verify`, `cmd/adaptive_benchmark` |
-<<<<<<< HEAD
-| `identity-policy/` | **Identity policy (\(\Pi_{\mathrm{id}}\))**: off-chain identity manager, phase pseudonyms, Fabric clients, anonymity / de-anonymisation experiments | `cmd/identity_manager`, `cmd/paper_manager`, `cmd/anonymity_experiment`, `cmd/deanonymisation_sim` |
-| `data-policy/` | **Data policy (\(\Pi_{\mathrm{data}}\))**: encryption managers (ECDH, SSS, PRE, MPC), security experiments, Caliper performance tests | `cmd/data_manager`, `cmd/paper_manager`, `cmd/rubric_export`, `caliper-workspace/` |
-=======
-| `identity-policy/` | **Identity policy (\(\Pi_{\mathrm{id}}\))**: off-chain identity manager, phase pseudonyms, Fabric clients, anonymity / de-anonymisation experiments — see [docs/ARCHITECTURE.md](./identity-policy/docs/ARCHITECTURE.md), [docs/EXPERIMENTS.md](./identity-policy/docs/EXPERIMENTS.md) | `cmd/identity_manager`, `cmd/paper_manager`, `cmd/anonymity_experiment`, `cmd/deanonymisation_sim` |
-| `data-policy/` | **Data policy (\(\Pi_{\mathrm{data}}\))**: encryption managers (ECDH, SSS, PRE, MPC), security experiments, Caliper performance tests — see [docs/ARCHITECTURE.md](./data-policy/docs/ARCHITECTURE.md), [docs/EXPERIMENTS.md](./data-policy/docs/EXPERIMENTS.md) | `cmd/data_manager`, `cmd/paper_manager`, `cmd/rubric_export`, `caliper-workspace/` |
->>>>>>> ea3a359 (Git: Use Editor As Commit Input)
+| Directory | Role |
+|-----------|------|
+| [`adaptive/`](./adaptive/) | ACFP core: context, reasoning, UC verification, closed-loop, attack suites; chaincode under `adaptive/chaincode/uc-verify/` |
+| [`identity-policy/`](./identity-policy/) | \(\Pi_{\mathrm{id}}\) — identity policies, CA/Gateway clients, anonymity experiments |
+| [`data-policy/`](./data-policy/) | \(\Pi_{\mathrm{data}}\) — encryption policies, DAP tests, Caliper |
 
-The three Go modules are wired by `go.work`:
-
-```
-./adaptive
-./identity-policy
-./data-policy
-```
-
-Exported import paths (for other services) are listed in [EXPORT_PACKAGES.md](./EXPORT_PACKAGES.md).
-
-**On-chain chaincode.** Canonical Fabric chaincode lives at `../chaincode/privacy-protection/chaincode-go/` (chaincode ID `academicPublishing`). Local `identity-policy/chaincode/` and `data-policy/chaincode/` are README pointers only; do not add duplicate `.go` sources there.
+Modules are wired by `go.work`. Import paths: [EXPORT_PACKAGES.md](./EXPORT_PACKAGES.md).
 
 ## Environment
 
-| Requirement | Version / notes |
-|-------------|-----------------|
-| Go | **1.21+** (`go.work` and all three `go.mod` files) |
-| Hyperledger Fabric | Optional for unit tests and adaptive benchmarks; required for live chain clients and Caliper |
-| Fabric Gateway / SDK | `fabric-gateway` v1.3.0; identity manager also uses `fabric-sdk-go` v1.0.0 |
-| Node.js | Required only for Caliper (`data-policy/caliper-workspace`) |
-| Hyperledger Caliper | Optional; bind SUT `fabric:fabric-gateway` |
-| SQLite | Optional; identity/paper managers persist local registration and wallet mapping |
+| Requirement | Notes |
+|-------------|-------|
+| Go **1.21+** | All tests and CLIs |
+| Hyperledger Fabric test-network | Required for **live** CA / Gateway / Caliper paths below |
+| Node.js + Caliper | Only for `data-policy/caliper-workspace` |
+| SQLite | Used by identity / paper managers for local mapping |
 
-Set Fabric wallet / connection-profile paths in `identity-policy/config.yaml` and `data-policy/config.yaml` when talking to `fabric-samples/test-network`.
+Typical Fabric layout assumed by clients: `fabric-samples/test-network`, channel `mychannel`, peer `localhost:7051`, CA `localhost:7054`. Align paths in `identity-policy` / `data-policy` config YAML (or hard-coded relative paths in clients).
 
-## Quick start
+---
 
-Clone this repository and work from the `ACFP` root.
+## Functional tests — offline (no Fabric)
 
-```bash
-git clone <this-repository-url> ACFP
-cd ACFP
-```
+Run from the indicated module directory. Recommended default when Fabric is unavailable.
 
-### 1. Adaptive mechanism (no Fabric required)
+### Adaptive (`adaptive/`)
+
+| Function | Entry | Command |
+|----------|-------|---------|
+| UC verification (E1–E11) | `pkg/uc/verify.go` | `go test ./pkg/uc ./pkg/reasoning ./pkg/context ./pkg/identity ./pkg/crypto -count=1` |
+| Cross-stage key reuse attacks | `TestStageKeyReuseAndComposition` | `go test ./pkg/uc -run TestStageKeyReuseAndComposition -v -count=1` |
+| Composition vs static encryption | `TestCompositionVsSingleStaticECDH` | `go test ./pkg/uc -run TestCompositionVsSingleStaticECDH -v -count=1` |
+| Closed-loop checks (C1–C6) | `TestAdaptiveClosedLoopC1toC6` | `go test ./pkg/uc -run TestAdaptiveClosedLoopC1toC6 -v -count=1` |
 
 ```bash
 cd adaptive
-go test ./...
-go run ./cmd/uc_verify
-go run ./cmd/adaptive_benchmark -out ./benchmark_output
+go test ./pkg/uc -run "TestStageKeyReuseAndComposition|TestCompositionVsSingleStaticECDH|TestAdaptiveClosedLoopC1toC6" -v -count=1
+go test ./pkg/uc ./pkg/reasoning ./pkg/context ./pkg/identity ./pkg/crypto -count=1
 ```
 
-Benchmark artefacts (JSON, CSV, LaTeX tables) are written under `adaptive/benchmark_output/`. See [adaptive/benchmark_output/README.md](./adaptive/benchmark_output/README.md).
+### Data policy — DAP in HoP (`data-policy/`)
 
-### 2. Identity policy (off-chain CLIs)
+| Function | Entry | Command (Fabric **mocked**) |
+|----------|-------|------------------------------|
+| Data protection Enc/Store/Get/Dec + E2E | `TestDataProtectionTableMock` | `go test ./internal/data_policy -run TestDataProtectionTableMock -v -count=1` |
 
-```bash
-cd identity-policy
-go run ./cmd/identity_manager
-go run ./cmd/paper_manager
-go run ./cmd/anonymity_experiment
-go run ./cmd/deanonymisation_sim
-```
+### Identity policy — IAP in HoP (`identity-policy/`)
 
-### 3. Data policy, security tests, and Caliper
+| Function | Entry | Command (Fabric **mocked**) |
+|----------|-------|------------------------------|
+| Identity policy retrieve / CA / on-chain mapping | `TestIdentityProtectionTableMock` | `go test ./internal/identity_policy -run TestIdentityProtectionTableMock -v -count=1` |
+
+---
+
+## Live Fabric paths (non-mock)
+
+Prerequisites: Fabric test-network up, channel created, required chaincode committed, MSP/crypto paths reachable from the CLI cwd.
+
+### Data protection (DAP)
+
+| Item | Detail |
+|------|--------|
+| Entry | `cmd/data_manager/encryption_chain.go` (`//go:build encryption_chain`) |
+| Chaincode | `academicPublishing` on `mychannel` |
+| Client | Fabric Gateway (Org1 User1) via `internal/blockchain` |
 
 ```bash
 cd data-policy
-go run ./cmd/data_manager
-go test ./internal/data_policy/...
+go run -tags encryption_chain ./cmd/data_manager
 ```
 
-Performance tests against a running Fabric network:
+Runs off-chain encrypt → on-chain `StoreEncryptedPaper` → on-chain `GetEncryptedPaper` → off-chain decrypt (and related policy store). Align `test-network/organizations/...` paths inside the file with your Fabric layout.
+
+Related live CLIs:
 
 ```bash
-cd data-policy/caliper-workspace
-# Requires Fabric test-network + deployed academicPublishing chaincode
-./run.sh
+go run ./cmd/paper_manager          # paper workflow + Gateway
+cd caliper-workspace && ./run.sh    # throughput (needs Node + Caliper bind)
 ```
 
-Path checks and network YAML are documented in [data-policy/caliper-workspace/README.md](./data-policy/caliper-workspace/README.md).
+### Identity protection (IAP)
 
-## How to obtain the code and data
+| No. | Function | Live entry | How to run |
+|-----|----------|------------|------------|
+| 1 | Retrieve identity protection policy | `GetIdentityPolicy` (in-process; no Fabric) | same as offline / used inside managers |
+| 2–3 | Fabric CA registration / enrollment | `user/fabricCAClient.go` (+ `.bak` if not restored), `test/fabricCAclient-test.go` | CA at `:7054`; see below |
+| 4 | On-chain user identity mapping | `cmd/identity_manager` → `SaveUserIdentity` | Gateway + identity chaincode |
 
-| Artefact | How to obtain |
-|----------|----------------|
-| **Source code** | This GitHub repository (three modules + configs + tests). No extra proprietary SDK is required beyond public Go / Fabric / Caliper dependencies resolved by `go mod`. |
-| **Adaptive experiment data** | Generated locally: `cd adaptive && go run ./cmd/adaptive_benchmark -out ./benchmark_output`. Precomputed samples may already be present under `adaptive/benchmark_output/` (JSON, CSV, TeX). |
-| **UC / security verification traces** | `go test ./pkg/uc/...` and `go run ./cmd/uc_verify` inside `adaptive/`; reports include `uc_verification_report.json` and related TeX tables. |
-| **Identity anonymity results** | Run `identity-policy/cmd/anonymity_experiment` and `cmd/deanonymisation_sim`. |
-| **Data-protection security / rubric outputs** | `go test ./internal/data_policy/...` and `go run ./cmd/rubric_export` in `data-policy/`; TeX under `data-policy/docs/rubric_output/`. |
-| **Caliper performance reports** | Start Fabric test-network, deploy chaincode `academicPublishing`, then run `data-policy/caliper-workspace/run.sh`. |
-| **On-chain chaincode** | If this folder is published alone, obtain `privacy-protection/chaincode-go` from the companion chaincode tree (`../chaincode/privacy-protection/`) or the corresponding GitHub path in the parent project. |
+```bash
+cd identity-policy
+# CA register + enroll (requires live Fabric CA; restore fabricCAClient.go from .bak if needed)
+go run ./test/fabricCAclient-test.go   # or package as appropriate for your tree
 
-Third-party dependencies are fetched with `go mod tidy` in each module (or from the workspace root). Caliper and Fabric samples are **not** vendored; install them from the official Hyperledger distributions.
+# Seed DB + push identities on-chain (SaveUserIdentity latency report)
+go run ./cmd/identity_manager
+
+# Paper / messaging on-chain
+go run ./cmd/paper_manager
+```
+
+Configure CCP / wallet in `config.yaml` or `config/config.yaml`. Keep Fabric CA SDK and Gateway in **separate processes** (protobuf conflict).
+
+### Adaptive closed-loop on-chain attest (steps 7 / 11)
+
+Offline C1–C6 do not need Fabric. With Fabric, deploy [`adaptive/chaincode/uc-verify`](./adaptive/chaincode/uc-verify) as **`ucVerify`**, then:
+
+```go
+client, err := blockchain.NewUCVerifyClient() // identity-policy/internal/blockchain
+mon := uc.NewMonitorController(3)
+mon.SetLedger(client)
+```
+
+See [adaptive/chaincode/uc-verify/README.md](./adaptive/chaincode/uc-verify/README.md).
+
+---
 
 ## Configuration
 
 | File | Purpose |
 |------|---------|
 | `adaptive/config/adaptive_rules.yaml` | IAPP / DAPP rule base |
-| `identity-policy` config YAML | Fabric CA / gateway / local DB for identity mapping |
-| `data-policy` config YAML | Fabric gateway and encryption workflow settings |
+| `identity-policy` config YAML | Fabric CA / gateway / local DB |
+| `data-policy` config YAML | Fabric gateway / encryption workflow |
+| `data-policy/caliper-workspace/networks/networkConfig.yaml` | Caliper peer/identity paths |
 
-`ADAPTIVE_RULES_PATH` overrides the adaptive rule file without a chaincode redeploy.
+Module details: [adaptive/README.md](./adaptive/README.md) · [identity-policy/README.md](./identity-policy/README.md) · [data-policy/README.md](./data-policy/README.md).
 
 ## License and citation
 
-Please cite the two research projects listed above when using this code in academic work. If a formal license file is added later, follow that license for redistribution.
+Please cite the two research projects listed above when using this code in academic work.
